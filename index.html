@@ -263,7 +263,7 @@ function render(){
   $('#absent').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}</div><div style="display:flex;gap:6px">${[[t,'Сегодня'],[t+1,'Завтра']].map(([x,l])=>`<button class="s ${isAbsent(x,i)?'warn':''}" data-abs="${x}:${i}" ${(admin||(i===me&&!(x===t&&hour()>=15)))?'':'disabled'}>${l}: ${isAbsent(x,i)?'нет':'есть'}</button>`).join('')}</div></div>`).join('');
   $('#next').innerHTML=[1,2,3,4,5,6,7,8].map(k=>`<div class="row"><div class="mut">${nice(t+k)}</div><b>${esc(name(dutyWho(t+k)))}</b></div>`).join('');
 
-  fill('#dCook',IDS.map(i=>[i,name(i)]),cookPicked?$('#dCook').value:me);
+  fill('#dCook',IDS.map(i=>[i,name(i)]),admin&&cookPicked?$('#dCook').value:me);$('#dCook').disabled=!admin;
   IDS.forEach(i=>$('#dn'+i).textContent=name(i));
   const all=dinners(), open=all.filter(d=>ids(d).some(i=>unpaid(d,i)));
   const show=[...new Set([...open,...all.slice(0,10)])].sort((a,b)=>b.at-a.at);
@@ -363,7 +363,7 @@ const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=ne
 $('#dItems').addEventListener('input',()=>{const r=parseItems($('#dItems').value);$('#dSum').innerHTML=`<b>Итого: ${money(r.sum)}</b>${r.bad.length?`<div class="warn">Не понял цену: ${esc(r.bad.join(', '))}</div>`:''}`});
 $('#dinForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const r=parseItems($('#dItems').value), who=[...document.querySelectorAll('#dWho input:checked')].map(x=>+x.value), cook=+$('#dCook').value;
+  const r=parseItems($('#dItems').value), who=[...document.querySelectorAll('#dWho input:checked')].map(x=>+x.value), cook=isAdmin()?+$('#dCook').value:me;
   if(!r.items.length||r.bad.length)return alert('В каждой строке напишите название и цену. Например: Хлеб 8');
   if(!who.length)return alert('Отметьте, кто платит');
   const btn=$('#dBtn');btn.disabled=true;
