@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1116"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Квартира</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<meta name="apple-mobile-web-app-title" content="Квартира">
 <style>
 :root{--bg:#0e1116;--card:#171c24;--line:#283040;--tx:#eef1f6;--mut:#8e99ab;--acc:#4ade80;--red:#f87171;--warn:#fbbf24}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -54,7 +56,7 @@ ol{padding-left:20px}li{margin:6px 0}
 
 <main id="app" class="hide">
 <header><h1>🏠 Квартира</h1><div class="mut" id="status"></div></header>
-<select id="me" aria-label="Кто я"></select><div class="card hide" id="meName"></div>
+<div class="card" id="meName"></div>
 
 <section data-tab="duty">
 <h2>Дежурный сегодня</h2><div class="card" id="today"></div>
@@ -107,7 +109,7 @@ const $=s=>document.querySelector(s), N=8, IDS=[0,1,2,3,4,5,6,7], TZ=5*3600e3, D
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const BANKS=[['alif','Alif'],['dc','Dushanbe City']];
-let data={}, offset=0, store, uid, me=0, viewAs=null, cookPicked=false, payTarget;
+let data={}, offset=0, store, uid, me=0, cookPicked=false, payTarget;
 const now=()=>Date.now()+offset;
 const dayNum=()=>Math.floor((now()+TZ)/DAY);
 const iso=d=>new Date(d*DAY).toISOString().slice(0,10);
@@ -237,16 +239,14 @@ function fill(sel,opts,val){const el=$(sel), v=val??el.value; el.innerHTML=opts.
 
 function render(){
   const t=dayNum(), admin=isAdmin(), mine=claimOf();
-  const gate=mine===undefined&&!admin;
+  const gate=mine===undefined;
   $('#claim').classList.toggle('hide',!gate);$('#app').classList.toggle('hide',gate);
   if(gate){
-    $('#claimList').innerHTML=IDS.map(i=>`<button data-claim="${i}" ${data.claims?.['m'+i]?'disabled':''}>${esc(name(i))}${data.claims?.['m'+i]?' · занято':''}</button>`).join('');
-    $('#pinBtn2').textContent=data.admin?'Войти как админ':'Создать PIN админа';
+    $('#claimList').innerHTML=IDS.map(i=>`<button data-claim="${i}" ${data.claims?.['m'+i]&&!admin?'disabled':''}>${esc(name(i))}${data.claims?.['m'+i]?' · занято':''}</button>`).join('');
+    $('#pinBtn2').textContent=admin?'Вы вошли как админ: выберите своё имя':data.admin?'Войти как админ':'Создать PIN админа';$('#pinBtn2').disabled=admin;$('#pin2').classList.toggle('hide',admin);
     return;
   }
-  me=admin?(viewAs??mine??0):mine;
-  $('#me').classList.toggle('hide',!admin);$('#meName').classList.toggle('hide',admin);
-  fill('#me',IDS.map(i=>[i,'Я: '+name(i)]),me);
+  me=mine;
   $('#meName').textContent='Я: '+name(me);
 
   const who=dutyWho(t), need=needSub(t), sw=data.duty?.[iso(t)]?.swap;
@@ -289,7 +289,7 @@ function render(){
   $('#pin').classList.toggle('hide',admin);$('#adminOnly').classList.toggle('hide',!admin);
   IDS.forEach(i=>{const el=$('#n'+i); if(el!==document.activeElement)el.value=data.members?.[i]||'';el.placeholder=`Жилец ${i+1}`;
     $('#cn'+i).textContent=name(i);BANKS.forEach(([k])=>{const c=$(`#c${k}${i}`);if(c!==document.activeElement)c.value=data.cards?.['m'+i]?.[k]||''})});
-  $('#claims').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}<div class="mut">${data.claims?.['m'+i]?'вошёл':'не вошёл'}</div></div>${data.claims?.['m'+i]?`<button class="s" data-free="${i}">Освободить имя</button>`:''}</div>`).join('');
+  $('#claims').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}<div class="mut">${data.claims?.['m'+i]?'вошёл':'не вошёл'}</div></div>${data.claims?.['m'+i]&&i!==me?`<button class="s" data-free="${i}">Освободить имя</button>`:''}</div>`).join('');
 }
 
 $('#names').innerHTML=IDS.map(i=>`<input id="n${i}" data-name="${i}" maxlength="24" aria-label="Имя ${i+1}">`).join('');
@@ -305,7 +305,7 @@ async function pinLogin(input){
   if(!data.admin)write('admin',h,'Создан PIN админа');
   render();
 }
-$('#pinBtn').onclick=()=>{if(isAdmin()){ls.set('kv-admin','');viewAs=null;return render()}pinLogin('#pin')};
+$('#pinBtn').onclick=()=>{if(isAdmin()){ls.set('kv-admin','');return render()}pinLogin('#pin')};
 $('#pinBtn2').onclick=()=>pinLogin('#pin2');
 
 function setStatus(id,i,v,receipt){
@@ -317,7 +317,6 @@ function setStatus(id,i,v,receipt){
 
 document.addEventListener('change',e=>{
   const el=e.target;
-  if(el.id==='me'&&isAdmin()){viewAs=+el.value;render()}
   if(el.id==='month')render();
   if(el.id==='dCook')cookPicked=true;
   if(el.id==='override'&&isAdmin())setDuty(el.value===''?null:+el.value);
@@ -331,7 +330,8 @@ document.addEventListener('click',async e=>{
   if(s.go){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('hide',x.dataset.tab!==s.go));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
   if(s.claim!==undefined){const i=+s.claim;
     if(claimOf()!==undefined||!confirm(`Вы — ${name(i)}? Потом изменить сможет только админ.`))return;
-    await store.tx('claims/m'+i,c=>c??uid);
+    const boss=isAdmin();
+    await store.tx('claims/m'+i,c=>boss?uid:(c??uid));
     if(data.claims?.['m'+i]!==uid)return alert('Это имя уже занято');
     me=i;note(name(i)+' вошёл в приложение');render()}
   if(s.free!==undefined&&admin&&confirm(`Освободить имя «${name(s.free)}»?`))write('claims/m'+s.free,null,'Админ освободил имя: '+name(s.free));
