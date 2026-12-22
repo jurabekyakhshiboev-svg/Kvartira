@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="uz"><head><meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1116"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>Kvartira</title>
+<title>Квартира</title>
 <style>
 :root{--bg:#0e1116;--card:#171c24;--line:#283040;--tx:#eef1f6;--mut:#8e99ab;--acc:#4ade80;--red:#f87171;--warn:#fbbf24}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -29,275 +29,393 @@ ol{padding-left:20px}li{margin:6px 0}
 </style></head><body>
 
 <section id="setup" class="hide">
-<h1>🏠 Kvartira</h1>
-<div class="card" style="margin-top:12px"><b>Firebase’ni bir marta ulash</b>
+<h1>🏠 Квартира</h1>
+<div class="card" style="margin-top:12px"><b>Подключите Firebase (один раз)</b>
 <ol class="mut"><li>console.firebase.google.com → Create project</li>
-<li>Build → Realtime Database → Create database</li>
-<li>Build → Authentication → Sign-in method → <b>Anonymous</b> → Enable</li>
-<li>Realtime Database → Rules ga quyidagini qo‘yib, Publish bosing</li></ol>
-<textarea id="rules" readonly>{"rules":{"rooms":{"$code":{
+<li>Realtime Database → Create database</li>
+<li>Authentication → Sign-in method → Anonymous → Enable</li>
+<li>Realtime Database → Rules: вставьте текст ниже и нажмите Publish</li></ol>
+<textarea readonly>{"rules":{"rooms":{"$code":{
 ".read":"auth != null && $code.length >= 16",
 ".write":"auth != null && $code.length >= 16"
 }}}}</textarea>
-<ol class="mut" start="5"><li>Project settings → Your apps → Web (&lt;/&gt;) → firebaseConfig ni nusxalab, pastga qo‘ying</li></ol></div>
-<div class="f"><textarea id="cfg" placeholder="const firebaseConfig = { apiKey: ..., databaseURL: ... };"></textarea>
-<button class="p" id="connect">Ulash</button><button id="demo">Ulamasdan sinab ko‘rish</button>
+<ol class="mut" start="5"><li>Project settings → Your apps → Web → скопируйте firebaseConfig и вставьте ниже</li></ol></div>
+<div class="f"><textarea id="cfg" placeholder="const firebaseConfig = { ... };"></textarea>
+<button class="p" id="connect">Подключить</button><button id="demo">Попробовать без подключения</button>
 <p id="err" class="neg"></p></div>
 </section>
 
+<section id="claim" class="hide">
+<h1>🏠 Квартира</h1>
+<h2>Кто вы?</h2><div class="card f" id="claimList"></div>
+<div class="mut">Имя выбирается один раз. Изменить его может только админ.</div>
+<h2>Вход для админа</h2><div class="card f"><input id="pin2" type="password" inputmode="numeric" maxlength="12" placeholder="PIN"><button id="pinBtn2"></button></div>
+</section>
+
 <main id="app" class="hide">
-<header><h1>🏠 Kvartira</h1><div class="mut" id="status"></div></header>
-<select id="me" aria-label="Men kimman"></select>
+<header><h1>🏠 Квартира</h1><div class="mut" id="status"></div></header>
+<select id="me" aria-label="Кто я"></select><div class="card hide" id="meName"></div>
 
 <section data-tab="duty">
-<h2>Bugungi navbatchi</h2><div class="card" id="today"></div>
-<h2>Yo‘qlik (bugun uchun 15:00 gacha)</h2><div class="card" id="absent"></div>
-<h2>Keyingi kunlar</h2><div class="card" id="next"></div>
+<h2>Дежурный сегодня</h2><div class="card" id="today"></div>
+<h2>Кого не будет (на сегодня до 15:00)</h2><div class="card" id="absent"></div>
+<h2>Следующие дни</h2><div class="card" id="next"></div>
 </section>
 
 <section data-tab="din" class="hide">
-<h2>Yangi xarajat</h2>
+<h2>Новый расход</h2>
 <form class="card f" id="dinForm">
-<label class="mut">Kim pul sarfladi (tasdiqlaydigan)<select id="dCook"></select></label>
-<label class="mut">Nima olindi va narxi (har qatorga bittadan)<textarea id="dItems" placeholder="Go‘sht 60&#10;Non 8&#10;Gaz 25.50"></textarea></label>
-<div id="dSum"><b>Jami: 0.00 TJS</b></div>
-<label class="mut">Chek rasmi (ixtiyoriy)<input type="file" id="dPhoto" accept="image/*"></label>
-<div class="mut">Kimlar to‘laydi</div><div class="chk" id="dWho"></div>
-<button class="p" id="dBtn">E’lon qilish</button></form>
-<h2>Xarajatlar</h2><div id="dinList"></div>
+<label class="mut">Кто потратил (получает деньги)<select id="dCook"></select></label>
+<label class="mut">Что купили и за сколько (каждое с новой строки)<textarea id="dItems" placeholder="Мясо 60&#10;Хлеб 8&#10;Газ 25.50"></textarea></label>
+<div id="dSum"><b>Итого: 0.00 TJS</b></div>
+<label class="mut">Фото чека из магазина (по желанию)<input type="file" id="dPhoto" accept="image/*"></label>
+<div class="mut">Кто платит</div><div class="chk" id="dWho"></div>
+<button class="p" id="dBtn">Объявить расход</button></form>
+<h2>Расходы</h2><div id="dinList"></div>
 </section>
 
 <section data-tab="debt" class="hide">
-<h2>To‘lanmagan pullar</h2><div class="card" id="dinDebt"></div>
-<h2>To‘langan pullar</h2><div class="card" id="paidList"></div>
+<h2>Мои долги</h2><div id="myDebt"></div>
+<h2>Мне должны</h2><div class="card" id="owedMe"></div>
+<h2>Все неоплаченные</h2><div class="card" id="dinDebt"></div>
+<h2>Оплаченные</h2><div class="card" id="paidList"></div>
 </section>
 
 <section data-tab="arch" class="hide">
-<h2>Oy bo‘yicha xarajatlar</h2><select id="month"></select><div class="card" id="archList" style="margin-top:8px"></div>
-<h2>Navbatchilik tarixi (30 kun)</h2><div class="card" id="dutyHist"></div>
-<h2>O‘zgarishlar tarixi</h2><div class="card" id="log"></div>
+<h2>Расходы по месяцам</h2><select id="month"></select><div class="card" id="archList" style="margin-top:8px"></div>
+<h2>Дежурства за 30 дней</h2><div class="card" id="dutyHist"></div>
+<h2>Журнал изменений</h2><div class="card" id="log"></div>
 </section>
 
 <section data-tab="set" class="hide">
-<h2>Ismlar (navbat tartibi)</h2><div class="card f" id="names"></div>
-<h2>Karta raqamlari</h2><div class="mut" style="margin-bottom:8px">Faqat karta (yoki hamyon) raqamini yozing. Muddati, CVV va SMS kodni hech qachon yozmang.</div><div id="cards"></div>
-<h2>Sheriklar</h2><div class="card f"><button class="p" id="share">Taklif havolasini nusxalash</button>
-<div class="mut">Havolani faqat 8 sherikka yuboring: unda kirish kaliti bor.</div>
-<input id="link" readonly></div>
+<h2>Админ</h2><div class="card f"><div class="mut" id="adminInfo"></div><input id="pin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN (4–12 цифр)"><button class="p" id="pinBtn"></button></div>
+<div id="adminOnly">
+<h2>Имена (порядок дежурства)</h2><div class="card f" id="names"></div>
+<h2>Номера карт</h2><div class="mut" style="margin-bottom:8px">Только номер карты или кошелька. Срок, CVV и коды из SMS никогда не вводите.</div><div id="cards"></div>
+<h2>Кто уже вошёл</h2><div class="card" id="claims"></div>
+</div>
+<h2>Приглашение</h2><div class="card f"><button class="p" id="share">Скопировать ссылку-приглашение</button>
+<div class="mut">Отправляйте только жильцам: в ссылке ключ доступа.</div><input id="link" readonly></div>
 </section>
 
-<nav><button data-go="duty" class="on">🧹<br>Navbat</button><button data-go="din">💵<br>Xarajat</button><button data-go="debt">⚖️<br>Qarz</button><button data-go="arch">🗂<br>Arxiv</button><button data-go="set">⚙️<br>Sozlama</button></nav>
+<nav><button data-go="duty" class="on">🧹<br>Дежурство</button><button data-go="din">💵<br>Расходы</button><button data-go="debt">⚖️<br>Долги</button><button data-go="arch">🗂<br>Архив</button><button data-go="set">⚙️<br>Настройки</button></nav>
 </main>
 <input type="file" id="payFile" accept="image/*" class="hide">
-<div id="viewer" class="hide"><button id="vClose">Yopish ✕</button><img id="vImg" alt="Chek"></div>
-
+<div id="viewer" class="hide"><button id="vClose">Закрыть ✕</button><img id="vImg" alt="Чек"></div>
 <script>
 const $=s=>document.querySelector(s), N=8, IDS=[0,1,2,3,4,5,6,7], TZ=5*3600e3, DAY=864e5;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-let data={}, offset=0, store, me=+ls.get('me')||0, lastDay;
+const BANKS=[['alif','Alif'],['dc','Dushanbe City']];
+let data={}, offset=0, store, uid, me=0, viewAs=null, cookPicked=false, payTarget;
 const now=()=>Date.now()+offset;
 const dayNum=()=>Math.floor((now()+TZ)/DAY);
 const iso=d=>new Date(d*DAY).toISOString().slice(0,10);
 const nice=d=>iso(d).split('-').reverse().slice(0,2).join('.');
 const hour=()=>new Date(now()+TZ).getUTCHours();
-const name=i=>data.members?.[i]||`${+i+1}-sherik`;
+const stamp=t=>new Date(t+TZ).toISOString().slice(0,16).replace(/^(\d+)-(\d+)-(\d+)T/,'$3.$2.$1 ');
+const month=t=>new Date(t+TZ).toISOString().slice(0,7);
+const name=i=>data.members?.[i]||`Жилец ${+i+1}`;
 const money=d=>(d/100).toFixed(2)+' TJS';
 const mod=n=>((n%N)+N)%N;
-
-const isAbsent=(d,i)=>!!data.abs?.[iso(d)]?.['m'+i];
-function dutyOf(d){
-  const a=data.anchor||{day:dayNum(),who:0}, rec=data.duty?.[iso(d)]||{};
-  const base=rec.override ?? mod(a.who+d-a.day);
-  let who=base; for(let k=0;k<N;k++){const c=mod(base+k); if(!isAbsent(d,c)){who=c;break}}
-  return {base,who,done:rec.done,doneWho:rec.doneWho,none:IDS.every(i=>isAbsent(d,i))};
-}
+const empty='<div class="mut">Пока пусто</div>';
 const list=k=>Object.entries(data[k]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>b.at-a.at);
+const isAdmin=()=>!!data.admin&&ls.get('kv-admin')===data.admin;
+const claimOf=()=>IDS.find(i=>data.claims?.['m'+i]===uid);
+const isAbsent=(d,i)=>!!data.abs?.[iso(d)]?.['m'+i];
 function write(path,val,msg){
   store.set(path,val);
   if(msg)store.set('log/'+store.key(),{at:now(),by:name(me),msg});
 }
-const empty='<div class="mut">Hozircha bo‘sh</div>';
-const month=t=>new Date(t+TZ).toISOString().slice(0,7);
-const when=t=>new Date(t+TZ).toISOString().slice(5,16).replace('T',' ').replace('-','/');
-function fill(sel,opts,val){const el=$(sel), v=val??el.value; el.innerHTML=opts.map(([a,t])=>`<option value="${a}">${esc(t)}</option>`).join(''); el.value=v; if(el.selectedIndex<0)el.selectedIndex=0}
+const note=msg=>write('log/'+store.key(),{at:now(),by:name(me),msg});
 
+/* дежурство */
+const rot=d=>{const a=data.anchor||{day:dayNum(),who:0};return mod(a.who+d-a.day)};
+const dutyWho=(d,duty=data.duty)=>duty?.[iso(d)]?.override??rot(d);
+const needSub=d=>!!data.duty?.[iso(d)]?.need||isAbsent(d,dutyWho(d));
+function undoSwap(duty,t){
+  const rec=duty[iso(t)], sw=rec?.swap; if(!sw)return;
+  if(sw.d2&&duty[sw.d2]&&!duty[sw.d2].swap){if(sw.prev==null)delete duty[sw.d2].override;else duty[sw.d2].override=sw.prev}
+  if(sw.prevT==null)delete rec.override;else rec.override=sw.prevT;
+  delete rec.swap;
+}
+function takeDuty(v){
+  const t=dayNum();
+  store.tx('duty',cur=>{
+    const duty=JSON.parse(JSON.stringify(cur||{})), key=iso(t);
+    const from=duty[key]?.swap?.from??dutyWho(t,duty);
+    undoSwap(duty,t);
+    const rec=duty[key]??={};
+    delete rec.need;
+    if(v!==dutyWho(t,duty)){
+      let d2=t+1; while(d2<t+60&&(dutyWho(d2,duty)!==v||duty[iso(d2)]?.swap))d2++;
+      const sw={from,d2:iso(d2),prev:duty[iso(d2)]?.override??null,prevT:rec.override??null};
+      (duty[iso(d2)]??={}).override=from;
+      rec.override=v;rec.swap=sw;
+    }
+    return duty;
+  }).then(()=>note(`${name(v)} дежурит сегодня вместо другого`));
+}
+function setDuty(value){
+  const t=dayNum();
+  store.tx('duty',cur=>{
+    const duty=JSON.parse(JSON.stringify(cur||{}));
+    undoSwap(duty,t);
+    const rec=duty[iso(t)]??={};
+    delete rec.need;
+    if(value===null)delete rec.override;else rec.override=value;
+    return duty;
+  }).then(()=>note('Админ изменил дежурного: '+(value===null?'автоматически':name(value))));
+}
+
+/* расходы */
 const ids=d=>IDS.filter(i=>d.p?.['m'+i]);
 const partOf=(d,i)=>{const a=ids(d),k=a.indexOf(i),n=a.length;return Math.floor(d.sum/n)+(k<d.sum%n?1:0)};
+const unpaid=(d,i)=>['u','w'].includes(d.p['m'+i])&&i!==d.cook;
+const dinners=()=>list('dinners').filter(d=>!d.deleted);
 function parseItems(t){
   const items=[],bad=[];
   t.split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{
-    const m=l.match(/^(.*\D)[\s:=–-]+(\d+(?:[.,]\d{1,2})?)\s*(?:tjs|somoni|c|с)?$/i), v=m?Math.round(+m[2].replace(',','.')*100):0;
+    const m=l.match(/^(.*\D)[\s:=–-]+(\d+(?:[.,]\d{1,2})?)\s*(?:tjs|somoni|сомони|смн|с|c)?\.?$/i), v=m?Math.round(+m[2].replace(',','.')*100):0;
     if(v>0&&v<=1e9)items.push({n:m[1].replace(/[\s:=–-]+$/,'').slice(0,60),v});else bad.push(l);
   });
   return {items,bad,sum:items.reduce((a,x)=>a+x.v,0)};
 }
-const dinners=()=>list('dinners').filter(d=>!d.deleted);
-const stamp=t=>new Date(t+TZ).toISOString().slice(0,16).replace(/^(\d+)-(\d+)-(\d+)T/,'$3.$2.$1 ');
-const BANKS=[['alif','Alif'],['dc','Dushanbe City']];
 function cardRows(i){
-  return BANKS.map(([k,l])=>{const v=data.cards?.['m'+i]?.[k];return v?`<div class="row"><div>${l}<div>${esc(v)}</div></div><button class="s" data-copy="${esc(v)}">Nusxalash</button></div>`:''}).join('')||`<div class="mut">${esc(name(i))} karta raqamini yozmagan (⚙️ Sozlama)</div>`;
+  return BANKS.map(([k,l])=>{const v=data.cards?.['m'+i]?.[k];return v?`<div class="row"><div>${l}<div><b>${esc(v)}</b></div></div><button class="s" data-copy="${esc(v)}">Копировать</button></div>`:''}).join('')||`<div class="mut">Номер карты (${esc(name(i))}) ещё не добавлен. Попросите админа.</div>`;
 }
 function statusText(d,i){
-  const st=d.p['m'+i], info=d.pay?.['m'+i];
-  if(st==='y')return `<span class="pos">✅ to‘landi${info?.t?' · '+stamp(info.t):''}${info?.r?' · chek bor':''}</span>`;
-  if(st==='w')return `<span class="warn">tasdiq kutilmoqda${info?.t?' · '+stamp(info.t):''}</span>`;
-  return '<span class="neg">to‘lanmagan</span>';
+  const st=d.p['m'+i], info=d.pay?.['m'+i], at=info?.t?' · '+stamp(info.t):'';
+  if(st==='y')return `<span class="pos">✅ оплачено${at}${info?.r?' · есть чек':''}</span>`;
+  if(st==='w')return `<span class="warn">ждёт подтверждения${at}</span>`;
+  if(st==='x')return '<span class="mut">долг удалён админом</span>';
+  return '<span class="neg">не оплачено</span>';
 }
+function actions(d,i){
+  const st=d.p['m'+i], k=`${esc(d.id)}:${i}`, boss=me===d.cook||isAdmin();
+  const b=(v,t)=>`<button class="s" data-st="${k}:${v}">${t}</button>`;
+  let h=d.pay?.['m'+i]?.r?`<button class="s" data-img="${esc(d.id)}_m${i}">🧾 Чек</button>`:'';
+  if(i===d.cook||st==='x')return h;
+  if(i===me&&st!=='y')h+=`<button class="s" data-up="${k}">📎 Загрузить чек</button>`;
+  if(i===me&&st==='u')h+=b('w','Оплатил без чека');
+  if(i===me&&st==='w'&&!boss)h+=b('u','Отменить');
+  if(boss&&st==='w')h+=b('y','Подтвердить')+b('u','Отклонить');
+  if(boss&&st==='u')h+=b('y','Деньги получил');
+  if(isAdmin()&&st==='y')h+=b('u','Отклонить');
+  return h;
+}
+const btns=h=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${h}</div>`;
+const line=h=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)">${h}</div>`;
 function dinCard(d){
-  const mine=me===d.cook;
-  const rows=ids(d).map(i=>{
-    const st=d.p['m'+i], k=`${esc(d.id)}:${i}`;
-    let btn='';
-    if(d.pay?.['m'+i]?.r)btn+=`<button class="s" data-img="${esc(d.id)}_m${i}">🧾 Chek</button>`;
-    if(i!==d.cook){
-      if(st!=='y'&&i===me)btn+=`<button class="s" data-up="${k}">📎 Chek yuklash</button>`;
-      if(st==='u'&&i===me)btn+=`<button class="s" data-st="${k}:w">Cheksiz to‘ladim</button>`;
-      if(st==='w'&&mine)btn+=`<button class="s" data-st="${k}:y">Tasdiqlash</button>`;
-      if(st==='u'&&mine)btn+=`<button class="s" data-st="${k}:y">Pul oldim</button>`;
-      if(st!=='u'&&mine)btn+=`<button class="s" data-st="${k}:u">Rad</button>`;
-      if(st==='w'&&i===me&&!mine)btn+=`<button class="s" data-st="${k}:u">Bekor</button>`;
-    }
-    return `<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${esc(name(i))}</b> · ${money(partOf(d,i))}<div class="mut">${i===d.cook?'<span class="pos">o‘zi sarflagan</span>':statusText(d,i)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${btn}</div></div>`;
-  }).join('');
-  const left=ids(d).filter(i=>d.p['m'+i]!=='y');
-  return `<div class="card"><b>${stamp(d.at)} · ${money(d.sum)}</b><div class="mut">${esc(name(d.cook))} sarfladi</div>
+  const rows=ids(d).map(i=>line(`<b>${esc(name(i))}</b> · ${money(partOf(d,i))}<div class="mut">${i===d.cook?'<span class="pos">сам потратил</span>':statusText(d,i)}</div>${btns(actions(d,i))}`)).join('');
+  const left=ids(d).filter(i=>unpaid(d,i));
+  return `<div class="card"><b>${stamp(d.at)} · ${money(d.sum)}</b><div class="mut">Потратил: ${esc(name(d.cook))}</div>
   ${Object.values(d.items||{}).map(x=>`<div class="row"><div>${esc(x.n)}</div><div>${money(x.v)}</div></div>`).join('')}
-  <p class="mut" style="margin-top:10px">Pulni shu yerga o‘tkazing:</p>${cardRows(d.cook)}
-  <p class="${left.length?'neg':'pos'}" style="margin-top:10px">${left.length?'To‘lanmagan: '+esc(left.map(name).join(', ')):'Hamma to‘ladi 🎉'}</p>${rows}
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${d.img?`<button class="s" data-img="${esc(d.id)}">🧾 Do‘kon cheki</button>`:''}<button class="s" data-send="${esc(d.id)}">📣 Guruhga yuborish</button>${mine?`<button class="s" data-ddel="${esc(d.id)}">O‘chirish</button>`:''}</div></div>`;
+  <p class="mut" style="margin-top:10px">Переведите деньги сюда:</p>${cardRows(d.cook)}
+  <p class="${left.length?'neg':'pos'}" style="margin-top:10px">${left.length?'Не оплатили: '+esc(left.map(name).join(', ')):'Долгов нет 🎉'}</p>${rows}
+  ${btns((d.img?`<button class="s" data-img="${esc(d.id)}">🧾 Чек из магазина</button>`:'')+`<button class="s" data-send="${esc(d.id)}">📣 Отправить в группу</button>`+(isAdmin()?`<button class="s" data-ddel="${esc(d.id)}">Удалить</button>`:''))}</div>`;
 }
-function renderDinner(t){
-  fill('#dCook',IDS.map(i=>[i,name(i)]),cookPicked?$('#dCook').value:dutyOf(t).who);
-  IDS.forEach(i=>$('#dn'+i).textContent=name(i));
-  const all=dinners(), open=all.filter(d=>ids(d).some(i=>d.p['m'+i]!=='y'));
-  const show=[...new Set([...open,...all.slice(0,10)])].sort((a,b)=>b.at-a.at);
-  $('#dinList').innerHTML=show.map(dinCard).join('')||'<div class="card">'+empty+'</div>';
-  const owe={}, paid=[];
+const del=(d,i)=>isAdmin()?`<button class="s" data-forget="${esc(d.id)}:${i}">Удалить</button>`:'';
+function renderDebts(){
+  const all=dinners(), mine={}, owed=[], owe={}, paid=[];
   all.forEach(d=>ids(d).forEach(i=>{
-    if(i===d.cook)return;
-    if(d.p['m'+i]==='y')paid.push({d,i,t:d.pay?.['m'+i]?.t||d.at});
-    else (owe[i+':'+d.cook]??=[]).push(d);
+    if(unpaid(d,i)){
+      (owe[i+':'+d.cook]??=[]).push(d);
+      if(i===me)(mine[d.cook]??=[]).push(d);
+      if(d.cook===me)owed.push({d,i});
+    } else if(d.p['m'+i]==='y'&&i!==d.cook&&!d.hid?.['m'+i])paid.push({d,i,t:d.pay?.['m'+i]?.t||d.at});
   }));
+  $('#myDebt').innerHTML=Object.entries(mine).map(([c,ds])=>`<div class="card">Вы должны: <b>${esc(name(c))}</b><div class="big neg">${money(ds.reduce((a,d)=>a+partOf(d,me),0))}</div>${cardRows(+c)}
+    ${ds.map(d=>line(`${stamp(d.at)} · <b>${money(partOf(d,me))}</b><div class="mut">${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}<br>${statusText(d,me)}</div>${btns(actions(d,me))}`)).join('')}</div>`).join('')||'<div class="card pos">У вас нет долгов 🎉</div>';
+  $('#owedMe').innerHTML=owed.map(({d,i})=>line(`<b>${esc(name(i))}</b> · ${money(partOf(d,i))}<div class="mut">${stamp(d.at)} · ${statusText(d,i)}</div>${btns(actions(d,i))}`)).join('')||empty;
   $('#dinDebt').innerHTML=Object.entries(owe).map(([k,ds])=>{const [i,c]=k.split(':').map(Number);
-    return `<div style="padding:9px 0;border-bottom:1px solid var(--line)">${esc(name(i))} → ${esc(name(c))}: <b class="neg">${money(ds.reduce((a,d)=>a+partOf(d,i),0))}</b>
-    ${ds.map(d=>`<div class="mut">${stamp(d.at)} · ${money(partOf(d,i))} · ${statusText(d,i)}</div>`).join('')}${i===me?cardRows(c):''}</div>`}).join('')||'<div class="pos">Hamma to‘lagan 🎉</div>';
-  $('#paidList').innerHTML=paid.sort((a,b)=>b.t-a.t).slice(0,60).map(({d,i,t})=>`<div class="row"><div>${esc(name(i))} → ${esc(name(d.cook))}<div class="mut">To‘landi: ${stamp(t)}<br>Xarajat: ${stamp(d.at)}</div></div><b class="pos">${money(partOf(d,i))}</b></div>`).join('')||empty;
-  const m=month(now()), every=list('dinners'), old=list('expenses').filter(e=>!e.deleted);
-  fill('#month',[...new Set([m,...every.map(d=>month(d.at)),...old.map(e=>month(e.at))])].sort().reverse().map(x=>[x,x]));
-  const sel=$('#month').value;
-  $('#archList').innerHTML=every.filter(d=>month(d.at)===sel).map(d=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${d.deleted?'<s>':''}${stamp(d.at)} · ${money(d.sum)}${d.deleted?'</s>':''}</b>
-    <div class="mut">${esc(name(d.cook))} sarfladi: ${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}</div>
-    ${ids(d).filter(i=>i!==d.cook).map(i=>`<div class="mut">${esc(name(i))} · ${money(partOf(d,i))} · ${statusText(d,i)}</div>`).join('')}
-    ${d.deleted&&me===d.cook?`<button class="s" data-restore="${esc(d.id)}">Tiklash</button>`:''}</div>`).join('')
-    +old.filter(e=>month(e.at)===sel).map(e=>`<div class="row"><div>${esc(e.title)}<div class="mut">Eski yozuv · ${stamp(e.at)}</div></div><b>${money(e.sum)}</b></div>`).join('')||empty;
-}
-function setStatus(id,i,v,receipt){
-  write(`dinners/${id}/pay/m${i}`,v==='u'?null:{t:(v==='y'&&data.dinners[id].pay?.['m'+i]?.t)||now(),r:receipt||!!data.dinners[id].pay?.['m'+i]?.r});
-  write(`dinners/${id}/p/m${i}`,v,`Xarajat ${nice(data.dinners[id].day)}: ${name(i)} — ${receipt?'chek yukladi, tasdiqlandi':{u:'to‘lanmagan',w:'cheksiz to‘ladim dedi',y:'tasdiqlandi'}[v]}`);
-}
-let cookPicked=false;
-const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.6))};im.onerror=()=>no(Error('Rasm o‘qilmadi'));im.src=u});
-function render(){
-  const t=dayNum(); lastDay=t;
-  fill('#me',IDS.map(i=>[i,'Men: '+name(i)]),me);
-  const d=dutyOf(t);
-  $('#today').innerHTML=`<div class="mut">${iso(t)}</div><div class="big">${d.none?'Hamma yo‘q':esc(name(d.who))}</div>
-  ${d.who!==d.base?`<div class="warn">${esc(name(d.base))} yo‘q, o‘rniga</div>`:''}
-  <div class="f" style="margin-top:10px"><button class="p" data-done>${d.done?'✅ '+esc(name(d.doneWho))+' bajardi (bekor qilish)':'Bajarildi deb belgilash'}</button>
-  <label class="mut">Bugungi navbatchini almashtirish<select id="override"><option value="">Avtomatik</option>${IDS.map(i=>`<option value="${i}" ${data.duty?.[iso(t)]?.override===i?'selected':''}>${esc(name(i))}</option>`).join('')}</select></label></div>`;
-  $('#absent').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}</div><div style="display:flex;gap:6px">${[[t,'Bugun'],[t+1,'Ertaga']].map(([x,l])=>`<button class="s ${isAbsent(x,i)?'warn':''}" data-abs="${x}:${i}" ${x===t&&hour()>=15?'disabled':''}>${l}: ${isAbsent(x,i)?'yo‘q':'bor'}</button>`).join('')}</div></div>`).join('');
-  $('#next').innerHTML=[1,2,3,4,5,6,7].map(k=>`<div class="row"><div class="mut">${nice(t+k)}</div><b>${esc(name(dutyOf(t+k).who))}</b></div>`).join('');
-  const start=data.start??t;
-  $('#dutyHist').innerHTML=Array.from({length:30},(_,k)=>t-1-k).filter(x=>x>=start).map(x=>{const h=dutyOf(x);return `<div class="row"><div class="mut">${nice(x)}</div><div>${esc(name(h.done?h.doneWho:h.who))}</div><div class="${h.done?'pos':'neg'}">${h.done?'bajardi':'belgilanmagan'}</div></div>`}).join('')||empty;
-  $('#log').innerHTML=list('log').slice(0,50).map(l=>`<div class="row"><div>${esc(l.msg)}<div class="mut">${esc(l.by)} · ${when(l.at)}</div></div></div>`).join('')||empty;
-  renderDinner(t);
-  IDS.forEach(i=>{const el=$('#n'+i); if(el!==document.activeElement)el.value=name(i);
-    $('#cn'+i).textContent=name(i);BANKS.forEach(([k])=>{const c=$(`#c${k}${i}`);if(c!==document.activeElement)c.value=data.cards?.['m'+i]?.[k]||''})});
+    return line(`${esc(name(i))} → ${esc(name(c))}: <b class="neg">${money(ds.reduce((a,d)=>a+partOf(d,i),0))}</b>${ds.map(d=>`<div class="row"><div class="mut">${stamp(d.at)} · ${money(partOf(d,i))}<br>${statusText(d,i)}</div>${del(d,i)}</div>`).join('')}`)}).join('')||'<div class="pos">Все оплатили 🎉</div>';
+  $('#paidList').innerHTML=paid.sort((a,b)=>b.t-a.t).slice(0,60).map(({d,i,t})=>`<div class="row"><div>${esc(name(i))} → ${esc(name(d.cook))}<div class="mut">Оплачено: ${stamp(t)}<br>Расход: ${stamp(d.at)}</div></div><b class="pos">${money(partOf(d,i))}</b>${del(d,i)}</div>`).join('')||empty;
 }
 
-$('#names').innerHTML=IDS.map(i=>`<input id="n${i}" data-name="${i}" maxlength="24" aria-label="${i+1}-ism">`).join('');
+function fill(sel,opts,val){const el=$(sel), v=val??el.value; el.innerHTML=opts.map(([a,t])=>`<option value="${a}">${esc(t)}</option>`).join(''); el.value=v; if(el.selectedIndex<0)el.selectedIndex=0}
+
+function render(){
+  const t=dayNum(), admin=isAdmin(), mine=claimOf();
+  const gate=mine===undefined&&!admin;
+  $('#claim').classList.toggle('hide',!gate);$('#app').classList.toggle('hide',gate);
+  if(gate){
+    $('#claimList').innerHTML=IDS.map(i=>`<button data-claim="${i}" ${data.claims?.['m'+i]?'disabled':''}>${esc(name(i))}${data.claims?.['m'+i]?' · занято':''}</button>`).join('');
+    $('#pinBtn2').textContent=data.admin?'Войти как админ':'Создать PIN админа';
+    return;
+  }
+  me=admin?(viewAs??mine??0):mine;
+  $('#me').classList.toggle('hide',!admin);$('#meName').classList.toggle('hide',admin);
+  fill('#me',IDS.map(i=>[i,'Я: '+name(i)]),me);
+  $('#meName').textContent='Я: '+name(me);
+
+  const who=dutyWho(t), need=needSub(t), sw=data.duty?.[iso(t)]?.swap;
+  let h=`<div class="mut">${iso(t).split('-').reverse().join('.')}</div><div class="big">${esc(name(who))}</div>`;
+  if(sw)h+=`<div class="warn">Дежурит вместо: ${esc(name(sw.from))}. ${esc(name(sw.from))} отдежурит ${sw.d2.split('-').reverse().slice(0,2).join('.')}</div>`;
+  h+='<div class="f" style="margin-top:10px">';
+  if(need){
+    h+=`<div class="neg">${esc(name(who))} не может. Кто заменит?</div>`;
+    if(me!==who&&!isAbsent(t,me))h+='<button class="p" data-take>Я заменю</button>';
+    if(me===who&&!isAbsent(t,me))h+='<button data-cancel>Я всё-таки смогу</button>';
+  } else if(me===who)h+='<button data-cant>Не смогу сегодня, нужна замена</button>';
+  if(admin)h+=`<label class="mut">Изменить дежурного (только админ)<select id="override"><option value="">Автоматически</option>${IDS.map(i=>`<option value="${i}" ${data.duty?.[iso(t)]?.override===i?'selected':''}>${esc(name(i))}</option>`).join('')}</select></label>`;
+  $('#today').innerHTML=h+'</div>';
+  $('#absent').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}</div><div style="display:flex;gap:6px">${[[t,'Сегодня'],[t+1,'Завтра']].map(([x,l])=>`<button class="s ${isAbsent(x,i)?'warn':''}" data-abs="${x}:${i}" ${(admin||(i===me&&!(x===t&&hour()>=15)))?'':'disabled'}>${l}: ${isAbsent(x,i)?'нет':'есть'}</button>`).join('')}</div></div>`).join('');
+  $('#next').innerHTML=[1,2,3,4,5,6,7,8].map(k=>`<div class="row"><div class="mut">${nice(t+k)}</div><b>${esc(name(dutyWho(t+k)))}</b></div>`).join('');
+
+  fill('#dCook',IDS.map(i=>[i,name(i)]),cookPicked?$('#dCook').value:me);
+  IDS.forEach(i=>$('#dn'+i).textContent=name(i));
+  const all=dinners(), open=all.filter(d=>ids(d).some(i=>unpaid(d,i)));
+  const show=[...new Set([...open,...all.slice(0,10)])].sort((a,b)=>b.at-a.at);
+  $('#dinList').innerHTML=show.map(dinCard).join('')||'<div class="card">'+empty+'</div>';
+  renderDebts();
+
+  const m=month(now()), every=list('dinners'), old=list('expenses');
+  fill('#month',[...new Set([m,...every.map(d=>month(d.at)),...old.map(e=>month(e.at))])].sort().reverse().map(x=>[x,x]));
+  const sel=$('#month').value;
+  $('#archList').innerHTML=every.filter(d=>month(d.at)===sel).map(d=>line(`<b>${d.deleted?'<s>':''}${stamp(d.at)} · ${money(d.sum)}${d.deleted?'</s>':''}</b>
+    <div class="mut">${esc(name(d.cook))}: ${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}</div>
+    ${ids(d).filter(i=>i!==d.cook).map(i=>`<div class="mut">${esc(name(i))} · ${money(partOf(d,i))} · ${statusText(d,i)}</div>`).join('')}
+    ${admin?btns((d.deleted?`<button class="s" data-restore="${esc(d.id)}">Восстановить</button>`:'')+`<button class="s" data-wipe="${esc(d.id)}">Удалить навсегда</button>`):''}`)).join('')
+    +old.filter(e=>month(e.at)===sel).map(e=>`<div class="row"><div>${esc(e.title)}<div class="mut">Старая запись · ${stamp(e.at)}</div></div><b>${money(e.sum)}</b>${admin?`<button class="s" data-owipe="${esc(e.id)}">Удалить</button>`:''}</div>`).join('')||empty;
+  const start=data.start??t;
+  const past=Array.from({length:30},(_,k)=>t-1-k).filter(x=>x>=start);
+  $('#dutyHist').innerHTML=(past.map(x=>`<div class="row"><div class="mut">${nice(x)}</div><div>${esc(name(dutyWho(x)))}</div></div>`).join('')||empty)+(admin&&past.length?btns('<button class="s" data-clear="duty">Очистить историю</button>'):'');
+  const logs=list('log');
+  $('#log').innerHTML=(logs.slice(0,50).map(l=>`<div class="row"><div>${esc(l.msg)}<div class="mut">${esc(l.by)} · ${stamp(l.at)}</div></div></div>`).join('')||empty)+(admin&&logs.length?btns('<button class="s" data-clear="log">Очистить журнал</button>'):'');
+
+  $('#adminInfo').textContent=admin?'Вы админ ✅':data.admin?'Имена, карты, смена дежурного и удаление доступны только админу.':'Админа пока нет. Кто первым задаст PIN, тот и админ.';
+  $('#pinBtn').textContent=admin?'Выйти из режима админа':data.admin?'Войти как админ':'Создать PIN админа';
+  $('#pin').classList.toggle('hide',admin);$('#adminOnly').classList.toggle('hide',!admin);
+  IDS.forEach(i=>{const el=$('#n'+i); if(el!==document.activeElement)el.value=data.members?.[i]||'';el.placeholder=`Жилец ${i+1}`;
+    $('#cn'+i).textContent=name(i);BANKS.forEach(([k])=>{const c=$(`#c${k}${i}`);if(c!==document.activeElement)c.value=data.cards?.['m'+i]?.[k]||''})});
+  $('#claims').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}<div class="mut">${data.claims?.['m'+i]?'вошёл':'не вошёл'}</div></div>${data.claims?.['m'+i]?`<button class="s" data-free="${i}">Освободить имя</button>`:''}</div>`).join('');
+}
+
+$('#names').innerHTML=IDS.map(i=>`<input id="n${i}" data-name="${i}" maxlength="24" aria-label="Имя ${i+1}">`).join('');
+$('#cards').innerHTML=IDS.map(i=>`<div class="card f"><b id="cn${i}"></b>${BANKS.map(([k,l])=>`<label class="mut">${l}<input id="c${k}${i}" data-card="${k}:${i}" inputmode="numeric" maxlength="24"></label>`).join('')}</div>`).join('');
 $('#dWho').innerHTML=IDS.map(i=>`<label><input type="checkbox" value="${i}" checked><span id="dn${i}"></span></label>`).join('');
-$('#dItems').addEventListener('input',()=>{const r=parseItems($('#dItems').value);$('#dSum').innerHTML=`<b>Jami: ${money(r.sum)}</b>${r.bad.length?`<div class="warn">Narxi tushunilmadi: ${esc(r.bad.join(', '))}</div>`:''}`});
+
+async function pinLogin(input){
+  const p=$(input).value.trim();
+  if(!/^\d{4,12}$/.test(p))return alert('PIN: от 4 до 12 цифр');
+  const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kvartira:'+p)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(data.admin&&data.admin!==h)return alert('Неверный PIN');
+  ls.set('kv-admin',h);$(input).value='';
+  if(!data.admin)write('admin',h,'Создан PIN админа');
+  render();
+}
+$('#pinBtn').onclick=()=>{if(isAdmin()){ls.set('kv-admin','');viewAs=null;return render()}pinLogin('#pin')};
+$('#pinBtn2').onclick=()=>pinLogin('#pin2');
+
+function setStatus(id,i,v,receipt){
+  const d=data.dinners[id], cur=d.p['m'+i];
+  if(cur==='y'&&v!=='y'&&!isAdmin())return alert('Оплату уже подтвердили. Отменить может только админ.');
+  write(`dinners/${id}/pay/m${i}`,v==='u'?null:{t:(v==='y'&&d.pay?.['m'+i]?.t)||now(),r:receipt||!!d.pay?.['m'+i]?.r});
+  write(`dinners/${id}/p/m${i}`,v,`Расход ${nice(d.day)}: ${name(i)} — ${receipt?'загрузил чек, оплата подтверждена':{u:'не оплачено',w:'оплатил без чека',y:'подтверждено'}[v]}`);
+}
+
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='me'&&isAdmin()){viewAs=+el.value;render()}
+  if(el.id==='month')render();
+  if(el.id==='dCook')cookPicked=true;
+  if(el.id==='override'&&isAdmin())setDuty(el.value===''?null:+el.value);
+  if(el.dataset.name!==undefined&&isAdmin()){const v=el.value.trim();write('members/'+el.dataset.name,v||null,`Имя изменено: ${name(el.dataset.name)} → ${v||'не указано'}`)}
+  if(el.dataset.card&&isAdmin()){const [k,i]=el.dataset.card.split(':'),v=el.value.trim();
+    if(v&&!/^\+?[\d ]{9,24}$/.test(v)){alert('Вводите только цифры');return render()}
+    write(`cards/m${i}/${k}`,v||null,`${name(i)}: изменён номер карты`)}
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button'); if(!b)return; const s=b.dataset, t=dayNum(), admin=isAdmin();
+  if(s.go){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('hide',x.dataset.tab!==s.go));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
+  if(s.claim!==undefined){const i=+s.claim;
+    if(claimOf()!==undefined||!confirm(`Вы — ${name(i)}? Потом изменить сможет только админ.`))return;
+    await store.tx('claims/m'+i,c=>c??uid);
+    if(data.claims?.['m'+i]!==uid)return alert('Это имя уже занято');
+    me=i;note(name(i)+' вошёл в приложение');render()}
+  if(s.free!==undefined&&admin&&confirm(`Освободить имя «${name(s.free)}»?`))write('claims/m'+s.free,null,'Админ освободил имя: '+name(s.free));
+  if(s.cant!==undefined&&confirm('Попросить замену на сегодня?'))write(`duty/${iso(t)}/need`,true,name(me)+' просит замену');
+  if(s.cancel!==undefined)write(`duty/${iso(t)}/need`,null,name(me)+' сможет дежурить');
+  if(s.take!==undefined&&needSub(t)&&me!==dutyWho(t)&&confirm('Вы будете дежурить сегодня?'))takeDuty(me);
+  if(s.abs){const [x,i]=s.abs.split(':').map(Number);
+    if(!admin&&(i!==me||x<t||(x===t&&hour()>=15))){alert('Уже после 15:00');return render()}
+    const on=!isAbsent(x,i);write(`abs/${iso(x)}/m${i}`,on||null,`${name(i)}: ${nice(x)} ${on?'не будет':'будет'}`)}
+  if(s.copy){try{await navigator.clipboard.writeText(s.copy.replace(/ /g,''));b.textContent='Скопировано ✓'}catch{prompt('Скопируйте номер',s.copy)}}
+  if(s.up){const [id,i]=s.up.split(':');payTarget={id,i:+i};$('#payFile').value='';$('#payFile').click()}
+  if(s.st){const [id,i,v]=s.st.split(':');setStatus(id,+i,v)}
+  if(s.forget&&admin&&confirm('Удалить эту запись о долге?')){const [id,i]=s.forget.split(':');
+    write(data.dinners[id].p['m'+i]==='y'?`dinners/${id}/hid/m${i}`:`dinners/${id}/p/m${i}`,data.dinners[id].p['m'+i]==='y'?true:'x',`Админ удалил запись о долге: ${name(i)}`)}
+  if(s.ddel&&admin&&confirm('Удалить расход? Его можно восстановить в архиве.'))write(`dinners/${s.ddel}/deleted`,true,'Расход удалён: '+money(data.dinners[s.ddel].sum));
+  if(s.restore&&admin)write(`dinners/${s.restore}/deleted`,null,'Расход восстановлен: '+money(data.dinners[s.restore].sum));
+  if(s.wipe&&admin&&confirm('Удалить навсегда вместе с чеками? Восстановить будет нельзя.')){const id=s.wipe;
+    [id,...IDS.map(i=>`${id}_m${i}`)].forEach(k=>store.delImg(k));write('dinners/'+id,null,'Расход удалён из архива навсегда')}
+  if(s.owipe&&admin&&confirm('Удалить эту старую запись?'))write('expenses/'+s.owipe,null,'Старая запись удалена');
+  if(s.clear&&admin&&confirm('Очистить? Восстановить будет нельзя.')){if(s.clear==='log')store.set('log',null);else write('start',t,'История дежурств очищена')}
+  if(s.img){try{const src=await store.getImg(s.img);if(!String(src).startsWith('data:image/jpeg;base64,'))throw 0;$('#vImg').src=src;$('#viewer').classList.remove('hide')}catch{alert('Чек не найден')}}
+  if(s.send){const d={id:s.send,...data.dinners[s.send]},left=ids(d).filter(i=>unpaid(d,i));
+    const text=`🧾 Расход ${stamp(d.at)}\n${Object.values(d.items).map(x=>`• ${x.n} — ${money(x.v)}`).join('\n')}\nИтого: ${money(d.sum)}\nС каждого: ${money(partOf(d,ids(d)[0]))}\nПотратил: ${name(d.cook)}\n${BANKS.map(([k,l])=>data.cards?.['m'+d.cook]?.[k]?l+': '+data.cards['m'+d.cook][k]+'\n':'').join('')}${left.length?'Не оплатили: '+left.map(name).join(', '):'Долгов нет'}`;
+    if(navigator.share)navigator.share({text}).catch(()=>{});else window.open('https://t.me/share/url?url='+encodeURIComponent(location.origin+location.pathname)+'&text='+encodeURIComponent(text))}
+  if(b.id==='share'){try{await navigator.clipboard.writeText($('#link').value);b.textContent='Скопировано ✓'}catch{$('#link').select()}}
+});
+
+const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.6))};im.onerror=()=>no(Error('Не удалось открыть фото'));im.src=u});
+$('#dItems').addEventListener('input',()=>{const r=parseItems($('#dItems').value);$('#dSum').innerHTML=`<b>Итого: ${money(r.sum)}</b>${r.bad.length?`<div class="warn">Не понял цену: ${esc(r.bad.join(', '))}</div>`:''}`});
 $('#dinForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const r=parseItems($('#dItems').value), who=[...document.querySelectorAll('#dWho input:checked')].map(x=>+x.value), cook=+$('#dCook').value;
-  if(!r.items.length||r.bad.length)return alert('Har qatorga nom va narx yozing. Masalan: Non 8');
-  if(!who.length)return alert('Qatnashganlarni belgilang');
+  if(!r.items.length||r.bad.length)return alert('В каждой строке напишите название и цену. Например: Хлеб 8');
+  if(!who.length)return alert('Отметьте, кто платит');
   const btn=$('#dBtn');btn.disabled=true;
   try{
     const id=store.key(), file=$('#dPhoto').files[0];
     if(file)await store.putImg(id,await shrink(file));
     const p={};who.forEach(i=>p['m'+i]=i===cook?'y':'u');
-    write('dinners/'+id,{day:dayNum(),at:now(),cook,sum:r.sum,items:r.items,p,img:!!file},`Xarajat e’lon qilindi: ${money(r.sum)}`);
-    $('#dinForm').reset();cookPicked=false;$('#dSum').innerHTML='<b>Jami: 0.00 TJS</b>';render();
-  }catch(err){alert('Saqlanmadi: '+err.message)}
+    write('dinners/'+id,{day:dayNum(),at:now(),cook,sum:r.sum,items:r.items,p,img:!!file},`Новый расход: ${money(r.sum)}`);
+    $('#dinForm').reset();cookPicked=false;$('#dSum').innerHTML='<b>Итого: 0.00 TJS</b>';render();
+  }catch(err){alert('Не сохранилось: '+err.message)}
   btn.disabled=false;
 });
-let payTarget;
 $('#payFile').addEventListener('change',async()=>{
   const file=$('#payFile').files[0], t=payTarget; if(!file||!t)return;
-  try{await store.putImg(`${t.id}_m${t.i}`,await shrink(file));setStatus(t.id,t.i,'y',true);alert('Chek yuklandi, to‘lov tasdiqlandi ✅')}
-  catch(err){alert('Chek saqlanmadi: '+err.message)}
+  try{await store.putImg(`${t.id}_m${t.i}`,await shrink(file));setStatus(t.id,t.i,'y',true);alert('Чек загружен, оплата подтверждена ✅')}
+  catch(err){alert('Чек не сохранился: '+err.message)}
 });
-$('#cards').innerHTML=IDS.map(i=>`<div class="card f"><b id="cn${i}"></b>${[['alif','Alif'],['dc','Dushanbe City']].map(([k,l])=>`<label class="mut">${l}<input id="c${k}${i}" data-card="${k}:${i}" inputmode="numeric" maxlength="24"></label>`).join('')}</div>`).join('');
 $('#vClose').onclick=()=>$('#viewer').classList.add('hide');
-document.addEventListener('change',e=>{
-  const el=e.target;
-  if(el.id==='dCook')cookPicked=true;
-  if(el.id==='me'){me=+el.value;ls.set('me',me);render()}
-  if(el.dataset.card){const [k,i]=el.dataset.card.split(':'),v=el.value.trim();
-    if(v&&!/^\+?[\d ]{9,24}$/.test(v)){alert('Faqat raqam yozing');return render()}
-    write(`cards/m${i}/${k}`,v||null,`${name(i)}: karta raqami o‘zgardi`)}
-  if(el.id==='month')render();
-  if(el.id==='override')write(`duty/${iso(dayNum())}/override`,el.value===''?null:+el.value,'Bugungi navbatchi almashtirildi: '+(el.value===''?'avtomatik':name(el.value)));
-  if(el.dataset.name!==undefined){const v=el.value.trim();if(v)write('members/'+el.dataset.name,v,`Ism o‘zgardi: ${name(el.dataset.name)} → ${v}`)}
-});
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('button'); if(!b)return; const s=b.dataset;
-  if(s.go){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('hide',x.dataset.tab!==s.go));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
-  if(s.copy){try{await navigator.clipboard.writeText(s.copy.replace(/ /g,''));b.textContent='Nusxalandi ✓'}catch{prompt('Raqamni nusxalang',s.copy)}}
-  if(s.up){const [id,i]=s.up.split(':');payTarget={id,i:+i};$('#payFile').value='';$('#payFile').click()}
-  if(s.restore){write(`dinners/${s.restore}/deleted`,null,'Xarajat tiklandi: '+money(data.dinners[s.restore].sum))}
-  if(s.done!==undefined){const t=dayNum(),d=dutyOf(t),p='duty/'+iso(t)+'/';write(p+'done',d.done?null:true,d.done?'Navbat belgisi bekor qilindi':name(d.who)+' navbatni bajardi');store.set(p+'doneWho',d.done?null:d.who)}
-  if(s.abs){const [x,i]=s.abs.split(':').map(Number);if(x<dayNum()||(x===dayNum()&&hour()>=15)){alert('15:00 dan o‘tdi');return render()}const on=!isAbsent(x,i);write(`abs/${iso(x)}/m${i}`,on||null,`${name(i)}: ${nice(x)} kuni ${on?'yo‘q':'bor'}`)}
-  if(s.st){const [id,i,v]=s.st.split(':');setStatus(id,+i,v)}
-  if(s.ddel){if(confirm('Bu xarajat o‘chirilsinmi? Arxivdan tiklash mumkin.'))write(`dinners/${s.ddel}/deleted`,true,'Xarajat o‘chirildi: '+money(data.dinners[s.ddel].sum))}
-  if(s.img){try{const src=await store.getImg(s.img);if(!String(src).startsWith('data:image/jpeg;base64,'))throw 0;$('#vImg').src=src;$('#viewer').classList.remove('hide')}catch{alert('Chek topilmadi')}}
-  if(s.send){const d={id:s.send,...data.dinners[s.send]},left=ids(d).filter(i=>d.p['m'+i]!=='y');
-    const text=`🧾 Xarajat ${stamp(d.at)}\n${Object.values(d.items).map(x=>`• ${x.n} — ${money(x.v)}`).join('\n')}\nJami: ${money(d.sum)}\nHar kishiga: ${money(partOf(d,ids(d)[0]))}\nPul sarflagan: ${name(d.cook)}\n${BANKS.map(([k,l])=>data.cards?.['m'+d.cook]?.[k]?l+': '+data.cards['m'+d.cook][k]+'\n':'').join('')}${left.length?'To‘lamagan: '+left.map(name).join(', '):'Hamma to‘ladi'}`;
-    if(navigator.share)navigator.share({text}).catch(()=>{});else window.open('https://t.me/share/url?url='+encodeURIComponent(location.origin+location.pathname)+'&text='+encodeURIComponent(text))}
-  if(b.id==='share'){try{await navigator.clipboard.writeText($('#link').value);b.textContent='Nusxalandi ✓'}catch{$('#link').select()}}
-});
-function show(){$('#setup').classList.add('hide');$('#app').classList.remove('hide');render()}
+
+function show(){$('#setup').classList.add('hide');render()}
 function localStore(){
   data=JSON.parse(ls.get('kv-demo')||'null')||{start:dayNum(),anchor:{day:dayNum(),who:0}};
-  store={key:()=>'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),set(path,v){
-    const p=path.split('/');let o=data;p.slice(0,-1).forEach(k=>o=o[k]??={});
-    if(v===null)delete o[p.at(-1)];else o[p.at(-1)]=v;ls.set('kv-demo',JSON.stringify(data));setTimeout(render)},
-    async putImg(id,u){ls.set('kv-img-'+id,u)},async getImg(id){return ls.get('kv-img-'+id)}};
-  $('#status').textContent='Sinov: faqat shu telefon';$('#link').value='Avval Firebase’ni ulang';$('#share').disabled=true;show();
+  uid='demo';
+  const put=(path,v)=>{const p=path.split('/');let o=data;p.slice(0,-1).forEach(k=>o=o[k]??={});if(v===null||v===undefined)delete o[p.at(-1)];else o[p.at(-1)]=v;ls.set('kv-demo',JSON.stringify(data))};
+  store={key:()=>'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    set(path,v){put(path,v);setTimeout(render)},
+    async tx(path,fn){const cur=path.split('/').reduce((o,k)=>o?.[k],data);const v=fn(cur??null);if(v!==undefined)put(path,v);render()},
+    async putImg(id,u){ls.set('kv-img-'+id,u)},async getImg(id){return ls.get('kv-img-'+id)},delImg(id){ls.set('kv-img-'+id,'')}};
+  $('#status').textContent='Проба: только этот телефон';$('#link').value='Сначала подключите Firebase';$('#share').disabled=true;show();
 }
-const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('Internetni tekshiring'));document.head.append(s)});
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('Проверьте интернет'));document.head.append(s)});
 async function online(j){
   for(const m of ['app','auth','database'])await load(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${m}-compat.js`);
   if(!firebase.apps.length)firebase.initializeApp(j.c);
-  await firebase.auth().signInAnonymously();
-  const db=firebase.database(), root=db.ref('rooms/'+j.r);
+  uid=(await firebase.auth().signInAnonymously()).user.uid;
+  const db=firebase.database(), root=db.ref('rooms/'+j.r), img=id=>db.ref(`rooms/${j.r}-img/${id}`);
+  const fail2=e=>alert('Не сохранилось: '+e.message);
   db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0);
-  db.ref('.info/connected').on('value',s=>$('#status').innerHTML=s.val()?'<span class="pos">● Onlayn</span>':'<span class="warn">● Ulanmoqda…</span>');
-  await new Promise((ok,no)=>{let first=true;root.on('value',s=>{data=s.val()||{};if(first){first=false;ok()}else render()},no)});
-  store={key:()=>root.push().key,set:(p,v)=>root.child(p).set(v).catch(e=>alert('Saqlanmadi: '+e.message)),
-    putImg:(id,u)=>db.ref(`rooms/${j.r}-img/${id}`).set(u),getImg:async id=>(await db.ref(`rooms/${j.r}-img/${id}`).once('value')).val()};
+  db.ref('.info/connected').on('value',s=>$('#status').innerHTML=s.val()?'<span class="pos">● Онлайн</span>':'<span class="warn">● Подключение…</span>');
+  await new Promise((ok,no)=>{let first=true;root.on('value',s=>{data=s.val()||{};if(first){first=false;ok()}else if(store)render()},no)});
+  store={key:()=>root.push().key,set:(p,v)=>root.child(p).set(v).catch(fail2),
+    tx:(p,fn)=>root.child(p).transaction(fn).catch(fail2),
+    putImg:(id,u)=>img(id).set(u),getImg:async id=>(await img(id).once('value')).val(),delImg:id=>img(id).remove().catch(fail2)};
   root.child('anchor').transaction(a=>a||{day:dayNum(),who:0});
   root.child('start').transaction(a=>a??dayNum());
   $('#link').value=location.href;show();
 }
 const enc=o=>btoa(JSON.stringify(o)), dec=s=>JSON.parse(atob(s));
-function fail(e){$('#app').classList.add('hide');$('#setup').classList.remove('hide');$('#err').textContent='Ulanmadi: '+e.message}
+function fail(e){$('#app').classList.add('hide');$('#claim').classList.add('hide');$('#setup').classList.remove('hide');$('#err').textContent='Не удалось подключиться: '+e.message}
 $('#connect').onclick=()=>{
   const c={};for(const k of ['apiKey','authDomain','databaseURL','projectId','appId']){const m=$('#cfg').value.match(new RegExp(k+`["']?\\s*:\\s*["']([^"']+)["']`));if(m)c[k]=m[1]}
-  if(!c.apiKey||!c.databaseURL)return $('#err').textContent='apiKey va databaseURL topilmadi. databaseURL yo‘q bo‘lsa, Realtime Database sahifasidagi havolani qo‘shing.';
+  if(!c.apiKey||!c.databaseURL)return $('#err').textContent='Не найдены apiKey и databaseURL.';
   const r=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
   location.hash='j='+enc({c,r});location.reload();
 };
@@ -306,7 +424,7 @@ addEventListener('hashchange',()=>location.reload());
 const saved=location.hash.startsWith('#j=')?location.hash.slice(3):ls.get('kv-join');
 if(saved){
   try{const j=dec(saved);ls.set('kv-join',saved);if(!location.hash)history.replaceState(null,'','#j='+saved);
-    $('#setup').classList.add('hide');online(j).catch(fail)}catch(e){fail(Error('Havola noto‘g‘ri'))}
+    online(j).catch(fail)}catch(e){fail(Error('Неверная ссылка'))}
 }else $('#setup').classList.remove('hide');
-setInterval(()=>{if(store&&!['INPUT','SELECT'].includes(document.activeElement.tagName))render()},20000);
+setInterval(()=>{if(store&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render()},20000);
 </script></body></html>
