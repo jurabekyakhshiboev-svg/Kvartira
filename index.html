@@ -56,47 +56,39 @@ ol{padding-left:20px}li{margin:6px 0}
 </section>
 
 <section data-tab="din" class="hide">
-<h2>Yangi ujin</h2>
+<h2>Yangi xarajat</h2>
 <form class="card f" id="dinForm">
 <label class="mut">Kim pul sarfladi (tasdiqlaydigan)<select id="dCook"></select></label>
-<label class="mut">Nima olindi va narxi (har qatorga bittadan)<textarea id="dItems" placeholder="Go‘sht 60&#10;Non 8&#10;Sabzi 12.50"></textarea></label>
+<label class="mut">Nima olindi va narxi (har qatorga bittadan)<textarea id="dItems" placeholder="Go‘sht 60&#10;Non 8&#10;Gaz 25.50"></textarea></label>
 <div id="dSum"><b>Jami: 0.00 TJS</b></div>
 <label class="mut">Chek rasmi (ixtiyoriy)<input type="file" id="dPhoto" accept="image/*"></label>
-<div class="mut">Ujinda qatnashganlar</div><div class="chk" id="dWho"></div>
-<button class="p" id="dBtn">Ujinni e’lon qilish</button></form>
-<h2>Ujinlar</h2><div id="dinList"></div>
-</section>
-
-<section data-tab="exp" class="hide">
-<h2>Yangi xarajat</h2>
-<form class="card f" id="expForm"><input id="eTitle" placeholder="Nima olindi?" maxlength="80" required>
-<input id="eSum" inputmode="decimal" placeholder="Summa (TJS)" required>
-<label class="mut">Kim to‘ladi<select id="ePayer"></select></label>
-<div class="mut">8 kishiga teng bo‘linadi</div><button class="p">Qo‘shish</button></form>
-<h2>Shu oy</h2><div class="card" id="expList"></div>
+<div class="mut">Kimlar to‘laydi</div><div class="chk" id="dWho"></div>
+<button class="p" id="dBtn">E’lon qilish</button></form>
+<h2>Xarajatlar</h2><div id="dinList"></div>
 </section>
 
 <section data-tab="debt" class="hide">
-<h2>Kim kimga beradi</h2><div class="card" id="transfers"></div>
-<h2>Balans (ujinsiz)</h2><div class="card" id="balances"></div>
-<h2>To‘lanmagan ujin pullari</h2><div class="card" id="dinDebt"></div>
+<h2>To‘lanmagan pullar</h2><div class="card" id="dinDebt"></div>
+<h2>To‘langan pullar</h2><div class="card" id="paidList"></div>
 </section>
 
 <section data-tab="arch" class="hide">
-<h2>Oy bo‘yicha xarajatlar va to‘lovlar</h2><select id="month"></select><div class="card" id="archList" style="margin-top:8px"></div>
+<h2>Oy bo‘yicha xarajatlar</h2><select id="month"></select><div class="card" id="archList" style="margin-top:8px"></div>
 <h2>Navbatchilik tarixi (30 kun)</h2><div class="card" id="dutyHist"></div>
 <h2>O‘zgarishlar tarixi</h2><div class="card" id="log"></div>
 </section>
 
 <section data-tab="set" class="hide">
 <h2>Ismlar (navbat tartibi)</h2><div class="card f" id="names"></div>
+<h2>Karta raqamlari</h2><div class="mut" style="margin-bottom:8px">Faqat karta (yoki hamyon) raqamini yozing. Muddati, CVV va SMS kodni hech qachon yozmang.</div><div id="cards"></div>
 <h2>Sheriklar</h2><div class="card f"><button class="p" id="share">Taklif havolasini nusxalash</button>
 <div class="mut">Havolani faqat 8 sherikka yuboring: unda kirish kaliti bor.</div>
 <input id="link" readonly></div>
 </section>
 
-<nav><button data-go="duty" class="on">🧹<br>Navbat</button><button data-go="din">🍲<br>Ujin</button><button data-go="exp">💵<br>Xarajat</button><button data-go="debt">⚖️<br>Qarz</button><button data-go="arch">🗂<br>Arxiv</button><button data-go="set">⚙️<br>Sozlama</button></nav>
+<nav><button data-go="duty" class="on">🧹<br>Navbat</button><button data-go="din">💵<br>Xarajat</button><button data-go="debt">⚖️<br>Qarz</button><button data-go="arch">🗂<br>Arxiv</button><button data-go="set">⚙️<br>Sozlama</button></nav>
 </main>
+<input type="file" id="payFile" accept="image/*" class="hide">
 <div id="viewer" class="hide"><button id="vClose">Yopish ✕</button><img id="vImg" alt="Chek"></div>
 
 <script>
@@ -121,21 +113,6 @@ function dutyOf(d){
   return {base,who,done:rec.done,doneWho:rec.doneWho,none:IDS.every(i=>isAbsent(d,i))};
 }
 const list=k=>Object.entries(data[k]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>b.at-a.at);
-const share=(sum,i)=>Math.floor(sum/N)+(i<sum%N?1:0);
-function balances(){
-  const b=Array(N).fill(0);
-  list('expenses').filter(e=>!e.deleted).forEach(e=>{b[e.payer]+=e.sum;IDS.forEach(i=>b[i]-=share(e.sum,i))});
-  list('payments').filter(p=>!p.deleted).forEach(p=>{b[p.from]+=p.sum;b[p.to]-=p.sum});
-  return b;
-}
-function transfers(){
-  const b=balances(), out=[];
-  for(;;){
-    let lo=0,hi=0; b.forEach((v,i)=>{if(v<b[lo])lo=i;if(v>b[hi])hi=i});
-    const s=Math.min(-b[lo],b[hi]); if(s<=0)return out;
-    out.push({from:lo,to:hi,sum:s}); b[lo]+=s; b[hi]-=s;
-  }
-}
 function write(path,val,msg){
   store.set(path,val);
   if(msg)store.set('log/'+store.key(),{at:now(),by:name(me),msg});
@@ -143,11 +120,6 @@ function write(path,val,msg){
 const empty='<div class="mut">Hozircha bo‘sh</div>';
 const month=t=>new Date(t+TZ).toISOString().slice(0,7);
 const when=t=>new Date(t+TZ).toISOString().slice(5,16).replace('T',' ').replace('-','/');
-function item(e,kind){
-  const title=kind==='expenses'?esc(e.title):`To‘lov: ${esc(name(e.from))} → ${esc(name(e.to))}`;
-  const sub=kind==='expenses'?`${esc(name(e.payer))} to‘ladi · ${when(e.at)}`:when(e.at);
-  return `<div class="row"><div>${e.deleted?'<s>':''}${title}${e.deleted?'</s>':''}<div class="mut">${sub}</div></div><b>${money(e.sum)}</b><button class="s" data-del="${kind}/${esc(e.id)}">${e.deleted?'Tiklash':'O‘chirish'}</button></div>`;
-}
 function fill(sel,opts,val){const el=$(sel), v=val??el.value; el.innerHTML=opts.map(([a,t])=>`<option value="${a}">${esc(t)}</option>`).join(''); el.value=v; if(el.selectedIndex<0)el.selectedIndex=0}
 
 const ids=d=>IDS.filter(i=>d.p?.['m'+i]);
@@ -161,42 +133,74 @@ function parseItems(t){
   return {items,bad,sum:items.reduce((a,x)=>a+x.v,0)};
 }
 const dinners=()=>list('dinners').filter(d=>!d.deleted);
+const stamp=t=>new Date(t+TZ).toISOString().slice(0,16).replace(/^(\d+)-(\d+)-(\d+)T/,'$3.$2.$1 ');
+const BANKS=[['alif','Alif'],['dc','Dushanbe City']];
+function cardRows(i){
+  return BANKS.map(([k,l])=>{const v=data.cards?.['m'+i]?.[k];return v?`<div class="row"><div>${l}<div>${esc(v)}</div></div><button class="s" data-copy="${esc(v)}">Nusxalash</button></div>`:''}).join('')||`<div class="mut">${esc(name(i))} karta raqamini yozmagan (⚙️ Sozlama)</div>`;
+}
+function statusText(d,i){
+  const st=d.p['m'+i], info=d.pay?.['m'+i];
+  if(st==='y')return `<span class="pos">✅ to‘landi${info?.t?' · '+stamp(info.t):''}${info?.r?' · chek bor':''}</span>`;
+  if(st==='w')return `<span class="warn">tasdiq kutilmoqda${info?.t?' · '+stamp(info.t):''}</span>`;
+  return '<span class="neg">to‘lanmagan</span>';
+}
 function dinCard(d){
   const mine=me===d.cook;
   const rows=ids(d).map(i=>{
     const st=d.p['m'+i], k=`${esc(d.id)}:${i}`;
-    let tag={u:'<span class="neg">to‘lamagan</span>',w:'<span class="warn">tasdiq kutilmoqda</span>',y:'<span class="pos">✅ to‘ladi</span>'}[st]||'', btn='';
+    let btn='';
+    if(d.pay?.['m'+i]?.r)btn+=`<button class="s" data-img="${esc(d.id)}_m${i}">🧾 Chek</button>`;
     if(i!==d.cook){
-      if(st==='u'&&i===me)btn+=`<button class="s" data-st="${k}:w">To‘ladim</button>`;
-      if(st==='w'&&mine)btn+=`<button class="s" data-st="${k}:y">Tasdiqlash</button><button class="s" data-st="${k}:u">Rad</button>`;
+      if(st!=='y'&&i===me)btn+=`<button class="s" data-up="${k}">📎 Chek yuklash</button>`;
+      if(st==='u'&&i===me)btn+=`<button class="s" data-st="${k}:w">Cheksiz to‘ladim</button>`;
+      if(st==='w'&&mine)btn+=`<button class="s" data-st="${k}:y">Tasdiqlash</button>`;
+      if(st==='u'&&mine)btn+=`<button class="s" data-st="${k}:y">Pul oldim</button>`;
+      if(st!=='u'&&mine)btn+=`<button class="s" data-st="${k}:u">Rad</button>`;
       if(st==='w'&&i===me&&!mine)btn+=`<button class="s" data-st="${k}:u">Bekor</button>`;
-      if(st==='u'&&mine&&i!==me)btn+=`<button class="s" data-st="${k}:y">Pul oldim</button>`;
-      if(st==='y'&&mine)btn+=`<button class="s" data-st="${k}:u">Bekor</button>`;
     }
-    return `<div class="row"><div>${esc(name(i))}<div class="mut">${money(partOf(d,i))} · ${tag}</div></div><div style="display:flex;gap:6px">${btn}</div></div>`;
+    return `<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${esc(name(i))}</b> · ${money(partOf(d,i))}<div class="mut">${i===d.cook?'<span class="pos">o‘zi sarflagan</span>':statusText(d,i)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${btn}</div></div>`;
   }).join('');
   const left=ids(d).filter(i=>d.p['m'+i]!=='y');
-  return `<div class="card"><b>${nice(d.day)} · ${money(d.sum)}</b><div class="mut">${esc(name(d.cook))} sarfladi</div>
+  return `<div class="card"><b>${stamp(d.at)} · ${money(d.sum)}</b><div class="mut">${esc(name(d.cook))} sarfladi</div>
   ${Object.values(d.items||{}).map(x=>`<div class="row"><div>${esc(x.n)}</div><div>${money(x.v)}</div></div>`).join('')}
-  <p class="${left.length?'neg':'pos'}">${left.length?'To‘lanmagan: '+esc(left.map(name).join(', ')):'Hamma to‘ladi 🎉'}</p>${rows}
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${d.img?`<button class="s" data-img="${esc(d.id)}">🧾 Chek</button>`:''}<button class="s" data-send="${esc(d.id)}">📣 Guruhga yuborish</button>${mine?`<button class="s" data-ddel="${esc(d.id)}">O‘chirish</button>`:''}</div></div>`;
+  <p class="mut" style="margin-top:10px">Pulni shu yerga o‘tkazing:</p>${cardRows(d.cook)}
+  <p class="${left.length?'neg':'pos'}" style="margin-top:10px">${left.length?'To‘lanmagan: '+esc(left.map(name).join(', ')):'Hamma to‘ladi 🎉'}</p>${rows}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${d.img?`<button class="s" data-img="${esc(d.id)}">🧾 Do‘kon cheki</button>`:''}<button class="s" data-send="${esc(d.id)}">📣 Guruhga yuborish</button>${mine?`<button class="s" data-ddel="${esc(d.id)}">O‘chirish</button>`:''}</div></div>`;
 }
 function renderDinner(t){
   fill('#dCook',IDS.map(i=>[i,name(i)]),cookPicked?$('#dCook').value:dutyOf(t).who);
   IDS.forEach(i=>$('#dn'+i).textContent=name(i));
   const all=dinners(), open=all.filter(d=>ids(d).some(i=>d.p['m'+i]!=='y'));
-  const show=[...new Set([...open,...all.slice(0,14)])].sort((a,b)=>b.at-a.at);
+  const show=[...new Set([...open,...all.slice(0,10)])].sort((a,b)=>b.at-a.at);
   $('#dinList').innerHTML=show.map(dinCard).join('')||'<div class="card">'+empty+'</div>';
-  const owe=[];open.forEach(d=>ids(d).forEach(i=>{if(d.p['m'+i]!=='y')owe.push({i,c:d.cook,v:partOf(d,i)})}));
-  const sums={};owe.forEach(o=>sums[o.i+':'+o.c]=(sums[o.i+':'+o.c]||0)+o.v);
-  $('#dinDebt').innerHTML=Object.entries(sums).map(([k,v])=>{const [i,c]=k.split(':');return `<div class="row"><div>${esc(name(i))} → ${esc(name(c))}</div><b class="neg">${money(v)}</b></div>`}).join('')||'<div class="pos">Hamma to‘lagan 🎉</div>';
+  const owe={}, paid=[];
+  all.forEach(d=>ids(d).forEach(i=>{
+    if(i===d.cook)return;
+    if(d.p['m'+i]==='y')paid.push({d,i,t:d.pay?.['m'+i]?.t||d.at});
+    else (owe[i+':'+d.cook]??=[]).push(d);
+  }));
+  $('#dinDebt').innerHTML=Object.entries(owe).map(([k,ds])=>{const [i,c]=k.split(':').map(Number);
+    return `<div style="padding:9px 0;border-bottom:1px solid var(--line)">${esc(name(i))} → ${esc(name(c))}: <b class="neg">${money(ds.reduce((a,d)=>a+partOf(d,i),0))}</b>
+    ${ds.map(d=>`<div class="mut">${stamp(d.at)} · ${money(partOf(d,i))} · ${statusText(d,i)}</div>`).join('')}${i===me?cardRows(c):''}</div>`}).join('')||'<div class="pos">Hamma to‘lagan 🎉</div>';
+  $('#paidList').innerHTML=paid.sort((a,b)=>b.t-a.t).slice(0,60).map(({d,i,t})=>`<div class="row"><div>${esc(name(i))} → ${esc(name(d.cook))}<div class="mut">To‘landi: ${stamp(t)}<br>Xarajat: ${stamp(d.at)}</div></div><b class="pos">${money(partOf(d,i))}</b></div>`).join('')||empty;
+  const m=month(now()), every=list('dinners'), old=list('expenses').filter(e=>!e.deleted);
+  fill('#month',[...new Set([m,...every.map(d=>month(d.at)),...old.map(e=>month(e.at))])].sort().reverse().map(x=>[x,x]));
+  const sel=$('#month').value;
+  $('#archList').innerHTML=every.filter(d=>month(d.at)===sel).map(d=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${d.deleted?'<s>':''}${stamp(d.at)} · ${money(d.sum)}${d.deleted?'</s>':''}</b>
+    <div class="mut">${esc(name(d.cook))} sarfladi: ${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}</div>
+    ${ids(d).filter(i=>i!==d.cook).map(i=>`<div class="mut">${esc(name(i))} · ${money(partOf(d,i))} · ${statusText(d,i)}</div>`).join('')}
+    ${d.deleted&&me===d.cook?`<button class="s" data-restore="${esc(d.id)}">Tiklash</button>`:''}</div>`).join('')
+    +old.filter(e=>month(e.at)===sel).map(e=>`<div class="row"><div>${esc(e.title)}<div class="mut">Eski yozuv · ${stamp(e.at)}</div></div><b>${money(e.sum)}</b></div>`).join('')||empty;
+}
+function setStatus(id,i,v,receipt){
+  write(`dinners/${id}/pay/m${i}`,v==='u'?null:{t:(v==='y'&&data.dinners[id].pay?.['m'+i]?.t)||now(),r:receipt||!!data.dinners[id].pay?.['m'+i]?.r});
+  write(`dinners/${id}/p/m${i}`,v,`Xarajat ${nice(data.dinners[id].day)}: ${name(i)} — ${receipt?'chek yukladi, tasdiqlandi':{u:'to‘lanmagan',w:'cheksiz to‘ladim dedi',y:'tasdiqlandi'}[v]}`);
 }
 let cookPicked=false;
 const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.6))};im.onerror=()=>no(Error('Rasm o‘qilmadi'));im.src=u});
 function render(){
   const t=dayNum(); lastDay=t;
   fill('#me',IDS.map(i=>[i,'Men: '+name(i)]),me);
-  fill('#ePayer',IDS.map(i=>[i,name(i)]),$('#ePayer').value||me);
   const d=dutyOf(t);
   $('#today').innerHTML=`<div class="mut">${iso(t)}</div><div class="big">${d.none?'Hamma yo‘q':esc(name(d.who))}</div>
   ${d.who!==d.base?`<div class="warn">${esc(name(d.base))} yo‘q, o‘rniga</div>`:''}
@@ -204,21 +208,12 @@ function render(){
   <label class="mut">Bugungi navbatchini almashtirish<select id="override"><option value="">Avtomatik</option>${IDS.map(i=>`<option value="${i}" ${data.duty?.[iso(t)]?.override===i?'selected':''}>${esc(name(i))}</option>`).join('')}</select></label></div>`;
   $('#absent').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}</div><div style="display:flex;gap:6px">${[[t,'Bugun'],[t+1,'Ertaga']].map(([x,l])=>`<button class="s ${isAbsent(x,i)?'warn':''}" data-abs="${x}:${i}" ${x===t&&hour()>=15?'disabled':''}>${l}: ${isAbsent(x,i)?'yo‘q':'bor'}</button>`).join('')}</div></div>`).join('');
   $('#next').innerHTML=[1,2,3,4,5,6,7].map(k=>`<div class="row"><div class="mut">${nice(t+k)}</div><b>${esc(name(dutyOf(t+k).who))}</b></div>`).join('');
-  const m=month(now()), ex=list('expenses'), cur=ex.filter(e=>!e.deleted&&month(e.at)===m);
-  $('#expList').innerHTML=cur.length?`<div class="row"><b>Jami</b><b>${money(cur.reduce((s,e)=>s+e.sum,0))}</b></div>`+cur.map(e=>item(e,'expenses')).join(''):empty;
-  const tr=transfers();
-  $('#transfers').innerHTML=tr.map(x=>`<div class="row"><div>${esc(name(x.from))} → ${esc(name(x.to))}<div><b>${money(x.sum)}</b></div></div><button class="s" data-pay="${x.from}:${x.to}:${x.sum}">To‘landi</button></div>`).join('')||'<div class="pos">Qarz yo‘q 🎉</div>';
-  $('#balances').innerHTML=balances().map((v,i)=>`<div class="row"><div>${esc(name(i))}</div><b class="${v<0?'neg':v>0?'pos':'mut'}">${v>0?'+':''}${money(v)}</b></div>`).join('');
-  const all=[...ex.map(e=>({...e,k:'expenses'})),...list('payments').map(e=>({...e,k:'payments'}))].sort((a,b)=>b.at-a.at);
-  const months=[...new Set([m,...all.map(e=>month(e.at))])].sort().reverse();
-  fill('#month',months.map(x=>[x,x]));
-  const sel=all.filter(e=>month(e.at)===$('#month').value);
-  $('#archList').innerHTML=sel.map(e=>item(e,e.k)).join('')||empty;
   const start=data.start??t;
   $('#dutyHist').innerHTML=Array.from({length:30},(_,k)=>t-1-k).filter(x=>x>=start).map(x=>{const h=dutyOf(x);return `<div class="row"><div class="mut">${nice(x)}</div><div>${esc(name(h.done?h.doneWho:h.who))}</div><div class="${h.done?'pos':'neg'}">${h.done?'bajardi':'belgilanmagan'}</div></div>`}).join('')||empty;
   $('#log').innerHTML=list('log').slice(0,50).map(l=>`<div class="row"><div>${esc(l.msg)}<div class="mut">${esc(l.by)} · ${when(l.at)}</div></div></div>`).join('')||empty;
   renderDinner(t);
-  IDS.forEach(i=>{const el=$('#n'+i); if(el!==document.activeElement)el.value=name(i)});
+  IDS.forEach(i=>{const el=$('#n'+i); if(el!==document.activeElement)el.value=name(i);
+    $('#cn'+i).textContent=name(i);BANKS.forEach(([k])=>{const c=$(`#c${k}${i}`);if(c!==document.activeElement)c.value=data.cards?.['m'+i]?.[k]||''})});
 }
 
 $('#names').innerHTML=IDS.map(i=>`<input id="n${i}" data-name="${i}" maxlength="24" aria-label="${i+1}-ism">`).join('');
@@ -234,16 +229,26 @@ $('#dinForm').addEventListener('submit',async e=>{
     const id=store.key(), file=$('#dPhoto').files[0];
     if(file)await store.putImg(id,await shrink(file));
     const p={};who.forEach(i=>p['m'+i]=i===cook?'y':'u');
-    write('dinners/'+id,{day:dayNum(),at:now(),cook,sum:r.sum,items:r.items,p,img:!!file},`Ujin e’lon qilindi: ${money(r.sum)}`);
+    write('dinners/'+id,{day:dayNum(),at:now(),cook,sum:r.sum,items:r.items,p,img:!!file},`Xarajat e’lon qilindi: ${money(r.sum)}`);
     $('#dinForm').reset();cookPicked=false;$('#dSum').innerHTML='<b>Jami: 0.00 TJS</b>';render();
   }catch(err){alert('Saqlanmadi: '+err.message)}
   btn.disabled=false;
 });
+let payTarget;
+$('#payFile').addEventListener('change',async()=>{
+  const file=$('#payFile').files[0], t=payTarget; if(!file||!t)return;
+  try{await store.putImg(`${t.id}_m${t.i}`,await shrink(file));setStatus(t.id,t.i,'y',true);alert('Chek yuklandi, to‘lov tasdiqlandi ✅')}
+  catch(err){alert('Chek saqlanmadi: '+err.message)}
+});
+$('#cards').innerHTML=IDS.map(i=>`<div class="card f"><b id="cn${i}"></b>${[['alif','Alif'],['dc','Dushanbe City']].map(([k,l])=>`<label class="mut">${l}<input id="c${k}${i}" data-card="${k}:${i}" inputmode="numeric" maxlength="24"></label>`).join('')}</div>`).join('');
 $('#vClose').onclick=()=>$('#viewer').classList.add('hide');
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='dCook')cookPicked=true;
-  if(el.id==='me'){me=+el.value;ls.set('me',me);$('#ePayer').value=me;render()}
+  if(el.id==='me'){me=+el.value;ls.set('me',me);render()}
+  if(el.dataset.card){const [k,i]=el.dataset.card.split(':'),v=el.value.trim();
+    if(v&&!/^\+?[\d ]{9,24}$/.test(v)){alert('Faqat raqam yozing');return render()}
+    write(`cards/m${i}/${k}`,v||null,`${name(i)}: karta raqami o‘zgardi`)}
   if(el.id==='month')render();
   if(el.id==='override')write(`duty/${iso(dayNum())}/override`,el.value===''?null:+el.value,'Bugungi navbatchi almashtirildi: '+(el.value===''?'avtomatik':name(el.value)));
   if(el.dataset.name!==undefined){const v=el.value.trim();if(v)write('members/'+el.dataset.name,v,`Ism o‘zgardi: ${name(el.dataset.name)} → ${v}`)}
@@ -251,26 +256,19 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b)return; const s=b.dataset;
   if(s.go){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('hide',x.dataset.tab!==s.go));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
+  if(s.copy){try{await navigator.clipboard.writeText(s.copy.replace(/ /g,''));b.textContent='Nusxalandi ✓'}catch{prompt('Raqamni nusxalang',s.copy)}}
+  if(s.up){const [id,i]=s.up.split(':');payTarget={id,i:+i};$('#payFile').value='';$('#payFile').click()}
+  if(s.restore){write(`dinners/${s.restore}/deleted`,null,'Xarajat tiklandi: '+money(data.dinners[s.restore].sum))}
   if(s.done!==undefined){const t=dayNum(),d=dutyOf(t),p='duty/'+iso(t)+'/';write(p+'done',d.done?null:true,d.done?'Navbat belgisi bekor qilindi':name(d.who)+' navbatni bajardi');store.set(p+'doneWho',d.done?null:d.who)}
   if(s.abs){const [x,i]=s.abs.split(':').map(Number);if(x<dayNum()||(x===dayNum()&&hour()>=15)){alert('15:00 dan o‘tdi');return render()}const on=!isAbsent(x,i);write(`abs/${iso(x)}/m${i}`,on||null,`${name(i)}: ${nice(x)} kuni ${on?'yo‘q':'bor'}`)}
-  if(s.del){const [k,id]=s.del.split('/'),it=data[k][id];if(!it.deleted&&!confirm('O‘chirilsinmi? Arxivdan tiklash mumkin.'))return;write(s.del+'/deleted',!it.deleted,(it.deleted?'Tiklandi: ':'O‘chirildi: ')+(it.title||'to‘lov')+' · '+money(it.sum))}
-  if(s.pay){const [from,to,sum]=s.pay.split(':').map(Number);if(confirm(`${name(from)} → ${name(to)}: ${money(sum)} to‘landimi?`))write('payments/'+store.key(),{from,to,sum,at:now()},`${name(from)} ${name(to)}ga ${money(sum)} to‘ladi`)}
-  if(s.st){const [id,i,v]=s.st.split(':');write(`dinners/${id}/p/m${i}`,v,`Ujin ${nice(data.dinners[id].day)}: ${name(i)} — ${{u:'to‘lamagan',w:'to‘ladim dedi',y:'tasdiqlandi'}[v]}`)}
-  if(s.ddel){if(confirm('Bu ujin o‘chirilsinmi?'))write(`dinners/${s.ddel}/deleted`,true,'Ujin o‘chirildi: '+money(data.dinners[s.ddel].sum))}
+  if(s.st){const [id,i,v]=s.st.split(':');setStatus(id,+i,v)}
+  if(s.ddel){if(confirm('Bu xarajat o‘chirilsinmi? Arxivdan tiklash mumkin.'))write(`dinners/${s.ddel}/deleted`,true,'Xarajat o‘chirildi: '+money(data.dinners[s.ddel].sum))}
   if(s.img){try{const src=await store.getImg(s.img);if(!String(src).startsWith('data:image/jpeg;base64,'))throw 0;$('#vImg').src=src;$('#viewer').classList.remove('hide')}catch{alert('Chek topilmadi')}}
   if(s.send){const d={id:s.send,...data.dinners[s.send]},left=ids(d).filter(i=>d.p['m'+i]!=='y');
-    const text=`🍲 Ujin ${nice(d.day)}\n${Object.values(d.items).map(x=>`• ${x.n} — ${money(x.v)}`).join('\n')}\nJami: ${money(d.sum)}\nHar kishiga: ${money(partOf(d,ids(d)[0]))}\nPul sarflagan: ${name(d.cook)}\n${left.length?'To‘lamagan: '+left.map(name).join(', '):'Hamma to‘ladi'}`;
+    const text=`🧾 Xarajat ${stamp(d.at)}\n${Object.values(d.items).map(x=>`• ${x.n} — ${money(x.v)}`).join('\n')}\nJami: ${money(d.sum)}\nHar kishiga: ${money(partOf(d,ids(d)[0]))}\nPul sarflagan: ${name(d.cook)}\n${BANKS.map(([k,l])=>data.cards?.['m'+d.cook]?.[k]?l+': '+data.cards['m'+d.cook][k]+'\n':'').join('')}${left.length?'To‘lamagan: '+left.map(name).join(', '):'Hamma to‘ladi'}`;
     if(navigator.share)navigator.share({text}).catch(()=>{});else window.open('https://t.me/share/url?url='+encodeURIComponent(location.origin+location.pathname)+'&text='+encodeURIComponent(text))}
   if(b.id==='share'){try{await navigator.clipboard.writeText($('#link').value);b.textContent='Nusxalandi ✓'}catch{$('#link').select()}}
 });
-$('#expForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const sum=Math.round(Number($('#eSum').value.replace(/\s/g,'').replace(',','.'))*100), title=$('#eTitle').value.trim();
-  if(!(sum>0&&sum<=1e11)||!title)return alert('Nom va to‘g‘ri summa kiriting');
-  write('expenses/'+store.key(),{title,sum,payer:+$('#ePayer').value,at:now()},`Xarajat: ${title} · ${money(sum)}`);
-  $('#eTitle').value=$('#eSum').value='';
-});
-
 function show(){$('#setup').classList.add('hide');$('#app').classList.remove('hide');render()}
 function localStore(){
   data=JSON.parse(ls.get('kv-demo')||'null')||{start:dayNum(),anchor:{day:dayNum(),who:0}};
