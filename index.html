@@ -28,6 +28,29 @@ nav button{min-width:0;font-size:11px}
 .chk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chk label{display:flex;gap:8px;align-items:center}.chk input{width:20px;height:20px;flex:none}
 #viewer{position:fixed;inset:0;background:#000e;z-index:5;overflow:auto;padding:14px}#viewer img{width:100%;margin-top:10px}
 ol{padding-left:20px}li{margin:6px 0}
+header .hb{display:flex;align-items:center;gap:8px}
+a.btn{display:block;text-align:center;text-decoration:none;color:var(--tx);font-weight:600;background:#10141b;border:1px solid var(--line);border-radius:10px;padding:11px}
+details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{border:0}summary{cursor:pointer;font-weight:600}details p,details li{font-size:14px;color:var(--mut)}details p{margin-top:6px}
+.nm{display:inline-flex;align-items:center;gap:6px}.nm i{font-style:normal;display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-3px) rotate(8deg)}}
+body.ny .nm{position:relative}body.ny .nm i::after{content:'';position:absolute}
+body.ny .big .nm b{background:linear-gradient(90deg,#fff,#7dd3fc,#4ade80,#fbbf24,#f87171,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-300% 0}}
+.nm b{font-weight:inherit}
+.hat{font-size:.7em;margin-left:-4px;animation:bob 1.8s ease-in-out infinite;display:none}body.ny .hat{display:inline-block}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden;display:none}body.ny #fx{display:block}
+#fx s{position:absolute;top:-20px;text-decoration:none;color:#fff;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh) rotate(360deg)}}
+#garland{display:none;justify-content:space-between;margin:-8px 0 10px}body.ny #garland{display:flex}
+#garland i{width:8px;height:12px;border-radius:50%;animation:blink 1.2s ease-in-out infinite alternate;box-shadow:0 0 8px currentColor;background:currentColor}
+@keyframes blink{to{opacity:.25}}
+#nyCard{display:none;text-align:center}body.ny #nyCard{display:block;border-color:#2f6f55;background:linear-gradient(135deg,#16261f,#1b1c2b)}
+.wheelBox{position:relative;width:min(320px,100%);margin:0 auto}#wheel{width:100%;display:block;transition:transform 4.5s cubic-bezier(.15,.8,.1,1)}
+.ptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border:12px solid transparent;border-top:22px solid #fff;z-index:1}
+.bar{height:6px;border-radius:4px;background:var(--acc);margin-top:5px}
+nav button{font-size:10px}
+@media(prefers-reduced-motion:reduce){.nm i,.hat,#fx,#garland i,body.ny .big .nm b{animation:none!important}#fx{display:none!important}}
+h1{white-space:nowrap}#status{font-size:12px;text-align:right}
 </style></head><body>
 
 <section id="setup" class="hide">
@@ -54,13 +77,15 @@ ol{padding-left:20px}li{margin:6px 0}
 <h2>Вход для админа</h2><div class="card f"><input id="pin2" type="password" inputmode="numeric" maxlength="12" placeholder="PIN"><button id="pinBtn2"></button></div>
 </section>
 
+<div id="fx"></div>
 <main id="app" class="hide">
-<header><h1>🏠 Квартира</h1><div class="mut" id="status"></div></header>
+<header><h1>🏠 Квартира</h1><div class="hb"><div class="mut" id="status"></div><button class="s" data-ny id="nyTop">🎄</button></div></header>
+<div id="garland"></div><div class="card" id="nyCard"></div>
 <div class="card" id="meName"></div>
 
 <section data-tab="duty">
 <h2>Дежурный сегодня</h2><div class="card" id="today"></div>
-<h2>Кого не будет (на сегодня до 15:00)</h2><div class="card" id="absent"></div>
+<h2>Кого не будет сегодня (отметить до 15:00)</h2><div class="card" id="absent"></div>
 <h2>Следующие дни</h2><div class="card" id="next"></div>
 </section>
 
@@ -68,28 +93,55 @@ ol{padding-left:20px}li{margin:6px 0}
 <h2>Новый расход</h2>
 <form class="card f" id="dinForm">
 <label class="mut">Кто потратил (получает деньги)<select id="dCook"></select></label>
-<label class="mut">Что купили и за сколько (каждое с новой строки)<textarea id="dItems" placeholder="Мясо 60&#10;Хлеб 8&#10;Газ 25.50"></textarea></label>
+<label class="mut">Сколько потратили (TJS)<input id="dAmt" inputmode="decimal" maxlength="10" placeholder="50"></label>
+<label class="mut">Что купили (не обязательно)<input id="dTitle" maxlength="60" placeholder="Например: хлеб"></label>
+<details><summary class="mut">Списком, по отдельным ценам</summary><textarea id="dItems" placeholder="Мясо 60&#10;Хлеб 8&#10;25.50"></textarea></details>
 <div id="dSum"><b>Итого: 0.00 TJS</b></div>
 <label class="mut">Фото чека из магазина (по желанию)<input type="file" id="dPhoto" accept="image/*"></label>
 <div class="mut">Кто платит</div><div class="chk" id="dWho"></div>
 <button class="p" id="dBtn">Объявить расход</button></form>
-<h2>Расходы</h2><div id="dinList"></div>
+<h2>Неоплаченные расходы</h2><div id="dinList"></div><div class="mut">Когда все оплатят, расход уходит в архив.</div>
 </section>
 
 <section data-tab="debt" class="hide">
+<h2>👤 Мои деньги (показано только вам)</h2><div class="card" id="mine"></div>
 <h2>Мои долги</h2><div id="myDebt"></div>
 <h2>Мне должны</h2><div class="card" id="owedMe"></div>
 <h2>Все неоплаченные</h2><div class="card" id="dinDebt"></div>
-<h2>Оплаченные</h2><div class="card" id="paidList"></div>
 </section>
 
 <section data-tab="arch" class="hide">
-<h2>Расходы по месяцам</h2><select id="month"></select><div class="card" id="archList" style="margin-top:8px"></div>
+<h2>Расходы по месяцам</h2><select id="month"></select><div class="card" id="stats" style="margin-top:8px"></div><div class="card" id="archList" style="margin-top:8px"></div>
 <h2>Дежурства за 30 дней</h2><div class="card" id="dutyHist"></div>
 <h2>Журнал изменений</h2><div class="card" id="log"></div>
 </section>
 
+<section data-tab="fun" class="hide">
+<h2>🎡 Рулетка</h2><div class="card f"><input id="topic" maxlength="40" placeholder="За что крутим? (хлеб, мусор, посуда…)">
+<div class="wheelBox"><div class="ptr"></div><canvas id="wheel" width="640" height="640"></canvas></div>
+<div id="spinRes" style="text-align:center;min-height:48px"></div><button class="p" id="spin">Крутить</button></div>
+<h2>🏆 Рейтинг месяца</h2><div class="card" id="rating"></div>
+<div class="mut">Дежурство +10, замена +15, покупка +5, быстрая оплата (в тот же или на следующий день) +3.</div>
+</section>
+
 <section data-tab="set" class="hide">
+<h2>🎄 Новогоднее настроение</h2><button data-ny id="nyBtn"></button>
+<h2>🔔 Уведомления в Telegram</h2><div class="card f" id="tgBox"></div>
+<div class="card f hide" id="tgAdmin"><b>Настройка бота (только админ)</b><ol class="mut"><li>В Telegram откройте @BotFather и отправьте /newbot</li><li>Придумайте имя. Адрес бота должен заканчиваться на bot</li><li>Скопируйте токен и вставьте сюда</li></ol>
+<input id="tgToken" placeholder="123456:ABC..." autocomplete="off"><button class="p" id="tgSave">Сохранить бота</button><div class="mut" id="tgWho"></div>
+<details><summary>Напоминание на следующий день ровно в 20:00 (по желанию)</summary>
+<p>Без этого шага напоминание отправится, когда кто-то откроет сайт после 20:00.</p>
+<ol><li>GitHub → репозиторий Kvartira → Settings → Secrets and variables → Actions → New repository secret. Имя: KVARTIRA_LINK, значение: ссылка-приглашение.</li><li>Вкладка Code → Add file → Create new file. Имя файла: .github/workflows/reminder.yml</li><li>Вставьте код и нажмите Commit changes.</li></ol>
+<button id="ymlCopy" style="margin-top:8px">Скопировать код</button></details></div>
+<h2>📖 Что умеет сайт</h2><div class="card">
+<details><summary>🧹 Дежурство</summary><p>График меняется сам каждый день. Отдыхающий виден отдельно. Не можете — нажмите «нужна замена», другой жилец возьмёт ваш день, а вы отдежурите в его день. Отсутствие отмечается до 15:00.</p></details>
+<details><summary>💵 Расходы</summary><p>Напишите только сумму (название по желанию), выберите кто платит — доли посчитаются сами. Оплата: копируете номер карты, переводите, загружаете чек. Когда все оплатили, расход уходит в архив.</p></details>
+<details><summary>⚖️ Долги и мои деньги</summary><p>Кто кому и сколько должен. Блок «Мои деньги» на вашем телефоне показывает только ваши траты и платежи.</p></details>
+<details><summary>🔔 Уведомления</summary><p>Бот пишет лично вам: сразу после нового расхода с вашей долей и общим долгом, и на следующий день, если не оплатили. Работает, даже когда сайт закрыт.</p></details>
+<details><summary>🎡 Рулетка и рейтинг</summary><p>Напишите, за что крутить, и нажмите «Крутить» — результат увидят все. За дежурства, замены, покупки и быстрые оплаты дают очки и медали.</p></details>
+<details><summary>🗂 Архив и статистика</summary><p>Все расходы по месяцам: общая сумма и сколько потратил каждый.</p></details>
+<details><summary>📱 Как открыть как приложение</summary><p>iPhone: Safari → «Поделиться» → «На экран Домой». Android: меню Chrome → «Добавить на главный экран». Кнопка 🎄 вверху включает и выключает новогоднее оформление.</p></details>
+</div>
 <h2>Админ</h2><div class="card f"><div class="mut" id="adminInfo"></div><input id="pin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN (4–12 цифр)"><button class="p" id="pinBtn"></button></div>
 <div id="adminOnly">
 <h2>График дежурств</h2><div class="card f" id="week"></div>
@@ -101,8 +153,56 @@ ol{padding-left:20px}li{margin:6px 0}
 <div class="mut">Отправляйте только жильцам: в ссылке ключ доступа.</div><input id="link" readonly></div>
 </section>
 
-<nav><button data-go="duty" class="on">🧹<br>Дежурство</button><button data-go="din">💵<br>Расходы</button><button data-go="debt">⚖️<br>Долги</button><button data-go="arch">🗂<br>Архив</button><button data-go="set">⚙️<br>Настройки</button></nav>
+<nav><button data-go="duty" class="on">🧹<br>Дежурство</button><button data-go="din">💵<br>Расходы</button><button data-go="debt">⚖️<br>Долги</button><button data-go="fun">🎡<br>Игры</button><button data-go="arch">🗂<br>Архив</button><button data-go="set">⚙️<br>Настройки</button></nav>
 </main>
+<script type="text/plain" id="yml">
+name: reminder
+on:
+  schedule:
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          LINK: ${{ secrets.KVARTIRA_LINK }}
+        run: |
+          cat > r.py <<'PY'
+          import os,json,base64,time,urllib.request,urllib.parse
+          def call(url,data=None,method=None):
+              req=urllib.request.Request(url,data=data,method=method,headers={'Content-Type':'application/json'} if data else {})
+              return json.load(urllib.request.urlopen(req,timeout=30))
+          j=json.loads(base64.b64decode(os.environ['LINK'].strip().split('#j=')[1]))
+          tok=call('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+j['c']['apiKey'],b'{"returnSecureToken":true}')['idToken']
+          url=lambda p:j['c']['databaseURL'].rstrip('/')+'/rooms/'+j['r']+p+'.json?auth='+tok
+          data=call(url('')) or {}
+          now=time.time()+5*3600
+          today=int(now//86400); key=time.strftime('%Y-%m-%d',time.gmtime(now))
+          bot=(data.get('tgBot') or {}).get('token')
+          if bot and not (data.get('rem') or {}).get(key):
+              call(url('/rem/'+key),json.dumps('github').encode(),'PUT')
+              def num(o,i):
+                  if isinstance(o,list): return o[i] if i<len(o) else None
+                  return (o or {}).get(str(i))
+              name=lambda i:num(data.get('members'),i) or 'Жилец %d'%(i+1)
+              for i in range(8):
+                  chat=(data.get('tg') or {}).get('m%d'%i)
+                  lines=[]; total=0; fresh=False
+                  for d in (data.get('dinners') or {}).values():
+                      p=d.get('p') or {}
+                      if d.get('deleted') or p.get('m%d'%i)!='u' or d['cook']==i: continue
+                      ids=[k for k in range(8) if p.get('m%d'%k)]
+                      part=d['sum']//len(ids)+(1 if ids.index(i)<d['sum']%len(ids) else 0)
+                      total+=part; fresh=fresh or d['day']==today-1
+                      lines.append('• %s: %.2f TJS'%(name(d['cook']),part/100))
+                  if chat and fresh:
+                      text='⏰ Напоминание: вы ещё не оплатили\n'+'\n'.join(lines)+'\nВсего: %.2f TJS'%(total/100)
+                      try: call('https://api.telegram.org/bot'+bot+'/sendMessage',json.dumps({'chat_id':chat,'text':text}).encode())
+                      except Exception as e: print('send failed',type(e).__name__)
+          PY
+          python3 r.py
+</script>
 <input type="file" id="payFile" accept="image/*" class="hide">
 <div id="viewer" class="hide"><button id="vClose">Закрыть ✕</button><img id="vImg" alt="Чек"></div>
 <script>
@@ -122,6 +222,8 @@ const name=i=>i==null?'не назначен':data.members?.[i]||`Жилец ${+
 const money=d=>(d/100).toFixed(2)+' TJS';
 const mod=n=>((n%N)+N)%N;
 const empty='<div class="mut">Пока пусто</div>';
+const AV=['🦊','🐼','🦁','🐯','🐨','🐸','🐧','🦉'];
+const nm=i=>i==null?'не назначен':`<span class="nm"><i style="animation-delay:-${i*.3}s">${AV[i]}</i><b>${esc(name(i))}</b><span class="hat">🎅</span></span>`;
 const list=k=>Object.entries(data[k]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>b.at-a.at);
 const isAdmin=()=>!!data.admin&&ls.get('kv-admin')===data.admin;
 const claimOf=()=>IDS.find(i=>data.claims?.['m'+i]===uid);
@@ -189,10 +291,18 @@ const dinners=()=>list('dinners').filter(d=>!d.deleted);
 function parseItems(t){
   const items=[],bad=[];
   t.split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{
+    const only=l.match(/^(\d+(?:[.,]\d{1,2})?)\s*(?:tjs|somoni|сомони|смн|с|c)?\.?$/i);
+    if(only){const v=Math.round(+only[1].replace(',','.')*100);if(v>0&&v<=1e9)items.push({n:'Покупка',v});else bad.push(l);return}
     const m=l.match(/^(.*\D)[\s:=–-]+(\d+(?:[.,]\d{1,2})?)\s*(?:tjs|somoni|сомони|смн|с|c)?\.?$/i), v=m?Math.round(+m[2].replace(',','.')*100):0;
     if(v>0&&v<=1e9)items.push({n:m[1].replace(/[\s:=–-]+$/,'').slice(0,60),v});else bad.push(l);
   });
   return {items,bad,sum:items.reduce((a,x)=>a+x.v,0)};
+}
+function formItems(){
+  const r=parseItems($('#dItems').value), a=$('#dAmt').value.trim().replace(',','.');
+  if(a){const v=/^\d+(\.\d{1,2})?$/.test(a)?Math.round(+a*100):0;
+    if(v>0&&v<=1e9){r.items.unshift({n:$('#dTitle').value.trim()||'Покупка',v});r.sum+=v}else r.bad.unshift(a)}
+  return r;
 }
 function cardRows(i){
   return BANKS.map(([k,l])=>{const v=data.cards?.['m'+i]?.[k];return v?`<div class="row"><div>${l}<div><b>${esc(v)}</b></div></div><button class="s" data-copy="${esc(v)}">Копировать</button></div>`:''}).join('')||`<div class="mut">Номер карты (${esc(name(i))}) ещё не добавлен. Попросите админа.</div>`;
@@ -230,25 +340,151 @@ function dinCard(d){
 }
 const del=(d,i)=>isAdmin()?`<button class="s" data-forget="${esc(d.id)}:${i}">Удалить</button>`:'';
 function renderDebts(){
-  const all=dinners(), mine={}, owed=[], owe={}, paid=[];
+  const all=dinners(), mine={}, owed=[], owe={};
   all.forEach(d=>ids(d).forEach(i=>{
     if(unpaid(d,i)){
       (owe[i+':'+d.cook]??=[]).push(d);
       if(i===me)(mine[d.cook]??=[]).push(d);
       if(d.cook===me)owed.push({d,i});
-    } else if(d.p['m'+i]==='y'&&i!==d.cook&&!d.hid?.['m'+i])paid.push({d,i,t:d.pay?.['m'+i]?.t||d.at});
+    }
   }));
   $('#myDebt').innerHTML=Object.entries(mine).map(([c,ds])=>`<div class="card">Вы должны: <b>${esc(name(c))}</b><div class="big neg">${money(ds.reduce((a,d)=>a+partOf(d,me),0))}</div>${cardRows(+c)}
     ${ds.map(d=>line(`${stamp(d.at)} · <b>${money(partOf(d,me))}</b><div class="mut">${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}<br>${statusText(d,me)}</div>${btns(actions(d,me))}`)).join('')}</div>`).join('')||'<div class="card pos">У вас нет долгов 🎉</div>';
   $('#owedMe').innerHTML=owed.map(({d,i})=>line(`<b>${esc(name(i))}</b> · ${money(partOf(d,i))}<div class="mut">${stamp(d.at)} · ${statusText(d,i)}</div>${btns(actions(d,i))}`)).join('')||empty;
   $('#dinDebt').innerHTML=Object.entries(owe).map(([k,ds])=>{const [i,c]=k.split(':').map(Number);
     return line(`${esc(name(i))} → ${esc(name(c))}: <b class="neg">${money(ds.reduce((a,d)=>a+partOf(d,i),0))}</b>${ds.map(d=>`<div class="row"><div class="mut">${stamp(d.at)} · ${money(partOf(d,i))}<br>${statusText(d,i)}</div>${del(d,i)}</div>`).join('')}`)}).join('')||'<div class="pos">Все оплатили 🎉</div>';
-  $('#paidList').innerHTML=paid.sort((a,b)=>b.t-a.t).slice(0,60).map(({d,i,t})=>`<div class="row"><div>${esc(name(i))} → ${esc(name(d.cook))}<div class="mut">Оплачено: ${stamp(t)}<br>Расход: ${stamp(d.at)}</div></div><b class="pos">${money(partOf(d,i))}</b>${del(d,i)}</div>`).join('')||empty;
 }
+
+const total=(a,f)=>a.reduce((x,d)=>x+f(d),0);
+function renderMine(){
+  const m=month(now()), all=dinners(), cur=all.filter(d=>month(d.at)===m);
+  const bought=total(cur.filter(d=>d.cook===me),d=>d.sum), share=total(cur.filter(d=>ids(d).includes(me)),d=>partOf(d,me));
+  const sent=all.filter(d=>d.cook!==me&&d.p['m'+me]==='y'&&month(d.pay?.['m'+me]?.t||d.at)===m);
+  const owedToMe=total(all.filter(d=>d.cook===me),d=>total(ids(d).filter(i=>unpaid(d,i)),i=>partOf(d,i)));
+  const iOwe=total(all.filter(d=>ids(d).includes(me)&&unpaid(d,me)),d=>partOf(d,me));
+  const row=(l,v,c='')=>`<div class="row"><div>${l}</div><b class="${c}">${money(v)}</b></div>`;
+  $('#mine').innerHTML=row('Я купил в этом месяце',bought)+row('Моя доля в расходах',share)+row('Я перевёл другим',total(sent,d=>partOf(d,me)))+row('Я должен сейчас',iOwe,iOwe?'neg':'pos')+row('Мне должны сейчас',owedToMe,'pos')
+    +(sent.length?`<details><summary class="mut">Мои платежи (${sent.length})</summary>${sent.map(d=>`<div class="row"><div class="mut">${stamp(d.pay?.['m'+me]?.t||d.at)} → ${esc(name(d.cook))}</div><div>${money(partOf(d,me))}</div></div>`).join('')}</details>`:'');
+}
+function renderStats(sel){
+  const ms=dinners().filter(d=>month(d.at)===sel), sum=total(ms,d=>d.sum);
+  const by=IDS.map(i=>({i,v:total(ms.filter(d=>d.cook===i),d=>d.sum)})).sort((a,b)=>b.v-a.v), max=by[0].v||1;
+  $('#stats').innerHTML=`<div class="mut">Всего за месяц · покупок: ${ms.length}</div><div class="big">${money(sum)}</div><div class="mut">Кто сколько потратил:</div>`
+    +by.map(({i,v})=>`<div class="row"><div style="flex:1">${nm(i)}<div class="bar" style="width:${Math.round(v/max*100)}%;${v?'':'display:none'}"></div></div><b>${money(v)}</b></div>`).join('');
+}
+function renderRating(){
+  const t=dayNum(), m=month(now()), pts=IDS.map(i=>({i,p:0,duty:0,sub:0,buy:0,fast:0}));
+  for(let d=data.start??t;d<t;d++){ if(iso(d).slice(0,7)!==m)continue;
+    const w=dutyWho(d); if(w==null||isAbsent(d,w))continue;
+    pts[w].duty++; if(data.duty?.[iso(d)]?.swap)pts[w].sub++; }
+  dinners().filter(d=>month(d.at)===m).forEach(d=>{ pts[d.cook].buy++;
+    ids(d).filter(i=>i!==d.cook&&d.p['m'+i]==='y').forEach(i=>{const at=d.pay?.['m'+i]?.t;if(at&&Math.floor((at+TZ)/DAY)-d.day<=1)pts[i].fast++}) });
+  pts.forEach(x=>x.p=x.duty*10+x.sub*15+x.buy*5+x.fast*3);
+  const top=k=>{const b=[...pts].sort((a,b)=>b[k]-a[k])[0];return b[k]?b.i:null};
+  const badges=[['sub','🦸 Спаситель'],['buy','🛒 Закупщик'],['fast','⚡ Быстрый плательщик']].map(([k,l])=>[top(k),l]);
+  let place=0,prev=null;
+  $('#rating').innerHTML=pts.sort((a,b)=>b.p-a.p).map((x,k)=>{if(x.p!==prev){place=k;prev=x.p}
+    return `<div class="row"><div>${x.p&&place<3?['🥇','🥈','🥉'][place]:place+1+'.'} ${nm(x.i)}<div class="mut">${badges.filter(b=>b[0]===x.i).map(b=>b[1]).join(' · ')}</div></div><b>${x.p}</b></div>`}).join('');
+}
+
+/* рулетка */
+let turn=0, seenSpin=null, spinTimer, spinning=false, wheelKey='';
+function drawWheel(){
+  const key=IDS.map(name).join('|'); if(key===wheelKey)return; wheelKey=key;
+  const c=$('#wheel').getContext('2d'), col=['#ef4444','#f59e0b','#22c55e','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#14b8a6'];
+  c.clearRect(0,0,640,640);
+  IDS.forEach(i=>{const a=(i*45-90)*Math.PI/180;
+    c.beginPath();c.moveTo(320,320);c.arc(320,320,314,a,a+Math.PI/4);c.fillStyle=col[i];c.fill();c.strokeStyle='#0e1116';c.lineWidth=4;c.stroke();
+    c.save();c.translate(320,320);c.rotate(a+Math.PI/8);c.fillStyle='#fff';c.font='bold 30px system-ui,sans-serif';c.textAlign='right';c.textBaseline='middle';
+    c.shadowColor='#000a';c.shadowBlur=6;c.fillText(name(i).slice(0,13),294,0);c.restore()});
+  c.beginPath();c.arc(320,320,42,0,7);c.fillStyle='#171c24';c.fill();
+}
+function showSpin(){
+  drawWheel();
+  const s=data.spin; if(!s)return;
+  const res=()=>{spinning=false;$('#spin').disabled=false;$('#spinRes').innerHTML=`<div class="mut">${esc(s.topic||'Выпал')}:</div><div class="big">${nm(s.win)}</div>`};
+  if(s.at===seenSpin){if(!spinning)res();return}
+  const live=Math.abs(now()-s.at)<15000; seenSpin=s.at; clearTimeout(spinTimer);
+  const target=(360-(s.win*45+22.5))%360;
+  turn+=(live?360*6:0)+((target-turn%360)+360)%360;
+  $('#wheel').style.transition=live?'':'none'; $('#wheel').style.transform=`rotate(${turn}deg)`;
+  if(live){spinning=true;$('#spin').disabled=true;$('#spinRes').innerHTML='<div class="mut">Крутится…</div>';spinTimer=setTimeout(res,4600)}else res();
+}
+$('#spin').onclick=()=>{
+  const win=crypto.getRandomValues(new Uint32Array(1))[0]%8, topic=$('#topic').value.trim();
+  write('spin',{at:now(),win,topic},`Рулетка${topic?' («'+topic+'»)':''}: ${name(win)}`);
+};
+
+/* новый год */
+const nyOn=()=>ls.get('kv-ny')!=='0';
+function renderNY(){
+  document.body.classList.toggle('ny',nyOn());
+  $('#nyTop').textContent=nyOn()?'🎄':'❄️'; $('#nyBtn').textContent=nyOn()?'Выключить новогоднее оформление':'Включить новогоднее оформление 🎄';
+  const d=new Date(now()+TZ), y=d.getUTCFullYear();
+  if(d.getUTCMonth()===0&&d.getUTCDate()<=14){$('#nyCard').innerHTML=`<div class="big">С Новым ${y} годом! 🎉</div>`;return}
+  const left=Date.UTC(y+1,0,1)-d.getTime(), days=Math.floor(left/DAY), hrs=Math.floor(left%DAY/3600e3), mins=Math.floor(left%3600e3/6e4);
+  $('#nyCard').innerHTML=`<div class="mut">🎄 До ${y+1} года осталось</div><div class="big">${days} дн ${hrs} ч ${mins} мин</div>`;
+}
+$('#garland').innerHTML=Array.from({length:18},(_,i)=>`<i style="color:${['#f87171','#fbbf24','#4ade80','#60a5fa'][i%4]};animation-delay:-${i*.27}s"></i>`).join('');
+$('#fx').innerHTML=Array.from({length:28},(_,i)=>`<s style="left:${i*3.6}%;font-size:${8+i*7%11}px;opacity:${.35+i%5*.12};animation-duration:${7+i*13%9}s;animation-delay:-${i*17%13}s">${i%4?'•':'❄'}</s>`).join('');
+
+/* telegram */
+const tgApi=async(token,method,params)=>{const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,params?{method:'POST',body:new URLSearchParams(params)}:{});const j=await r.json();if(!j.ok)throw Error(j.description);return j.result};
+function tgSend(i,text){const b=data.tgBot,chat=data.tg?.['m'+i];return b&&chat?tgApi(b.token,'sendMessage',{chat_id:chat,text}).then(()=>true,()=>false):Promise.resolve(false)}
+const site=()=>location.origin+location.pathname;
+const debtsOf=i=>dinners().filter(d=>ids(d).includes(i)&&unpaid(d,i));
+function announce(d){
+  ids(d).filter(i=>i!==d.cook).forEach(i=>{
+    const cards=BANKS.map(([k,l])=>data.cards?.['m'+d.cook]?.[k]?`${l}: ${data.cards['m'+d.cook][k]}\n`:'').join('');
+    tgSend(i,`🔔 Новый расход\n${name(d.cook)}: ${d.items.map(x=>x.n).join(', ')} — ${money(d.sum)}\nВаша доля: ${money(partOf(d,i))}\nВесь ваш долг: ${money(total(debtsOf(i),x=>partOf(x,i)))}\n${cards}Не забудьте оплатить!\n${site()}`);
+  });
+}
+async function remind(){
+  const t=dayNum(), key=iso(t);
+  if(!store||!data.tgBot||hour()<20||data.rem?.[key])return;
+  const who=IDS.filter(i=>data.tg?.['m'+i]&&debtsOf(i).some(d=>d.day===t-1&&d.p['m'+i]==='u'));
+  if(!who.length)return;
+  const tag=uid+':'+Math.random();
+  await store.tx('rem/'+key,c=>c?undefined:tag);
+  if(data.rem?.[key]!==tag)return;
+  who.forEach(i=>{const ds=debtsOf(i).filter(d=>d.p['m'+i]==='u');
+    tgSend(i,`⏰ Напоминание: вы ещё не оплатили\n${ds.map(d=>`• ${name(d.cook)}: ${money(partOf(d,i))}`).join('\n')}\nВсего: ${money(total(ds,d=>partOf(d,i)))}\n${site()}`)});
+}
+function renderTg(){
+  const b=data.tgBot, on=data.tg?.['m'+me];
+  let h;
+  if(!b)h=`<div class="mut">${isAdmin()?'Сначала подключите бота (ниже).':'Админ ещё не подключил бота.'}</div>`;
+  else if(on)h='<div class="pos">✅ Уведомления подключены</div><button data-tg="test">Отправить тест</button><button data-tg="off">Отключить</button>';
+  else{let code=ls.get('kv-tgcode');if(!code){code='k'+[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');ls.set('kv-tgcode',code)}
+    h=`<div class="mut">1. Откройте бота и нажмите Start<br>2. Вернитесь сюда и нажмите «Проверить»</div><a class="btn" target="_blank" rel="noopener" href="https://t.me/${esc(b.user)}?start=${code}">1. Открыть бота</a><button class="p" data-tg="check">2. Проверить</button>`}
+  $('#tgBox').innerHTML=h;
+  $('#tgAdmin').classList.toggle('hide',!isAdmin());
+  $('#tgWho').innerHTML=b?`Бот: @${esc(b.user)}<br>Подключились: ${esc(IDS.filter(i=>data.tg?.['m'+i]).map(name).join(', ')||'пока никто')}`:'';
+}
+async function tgAction(a){
+  try{
+    if(a==='off')return write('tg/m'+me,null);
+    if(a==='test')return alert(await tgSend(me,'✅ Уведомления работают!')?'Отправлено. Проверьте Telegram.':'Не отправилось. Откройте бота и нажмите Start.');
+    const up=await tgApi(data.tgBot.token,'getUpdates',{offset:-100}), code=ls.get('kv-tgcode');
+    const hit=up.reverse().find(u=>u.message?.text==='/start '+code);
+    if(!hit)return alert('Не найдено. Нажмите Start в боте и попробуйте ещё раз.');
+    write('tg/m'+me,hit.message.chat.id,name(me)+' подключил уведомления');
+    setTimeout(()=>tgSend(me,'✅ Готово! Сюда будут приходить ваши уведомления.'),300);
+  }catch(e){alert('Telegram не отвечает: '+e.message)}
+}
+$('#tgSave').onclick=async()=>{
+  if(!isAdmin())return;
+  const token=$('#tgToken').value.trim();
+  if(!/^\d+:[\w-]{30,}$/.test(token))return alert('Это не похоже на токен бота');
+  try{const u=await tgApi(token,'getMe');write('tgBot',{token,user:u.username},'Подключён Telegram-бот');$('#tgToken').value='';render()}
+  catch(e){alert('Токен не принят: '+e.message)}
+};
+$('#ymlCopy').onclick=async()=>{const t=$('#yml').textContent.trim()+'\n';try{await navigator.clipboard.writeText(t);$('#ymlCopy').textContent='Скопировано ✓'}catch{prompt('Скопируйте',t)}};
 
 function fill(sel,opts,val){const el=$(sel), v=val??el.value; el.innerHTML=opts.map(([a,t])=>`<option value="${a}">${esc(t)}</option>`).join(''); el.value=v; if(el.selectedIndex<0)el.selectedIndex=0}
 
 function render(){
+  renderNY();
   const t=dayNum(), admin=isAdmin(), mine=claimOf();
   const gate=mine===undefined;
   $('#claim').classList.toggle('hide',!gate);$('#app').classList.toggle('hide',gate);
@@ -258,10 +494,10 @@ function render(){
     return;
   }
   me=mine;
-  $('#meName').textContent='Я: '+name(me);
+  $('#meName').innerHTML='Я: '+nm(me);
 
   const who=dutyWho(t), need=needSub(t), sw=data.duty?.[iso(t)]?.swap;
-  let h=`<div class="mut">${WD[wd(t)]}, ${iso(t).split('-').reverse().join('.')}</div><div class="big">${esc(name(who))}</div>`;
+  let h=`<div class="mut">${WD[wd(t)]}, ${iso(t).split('-').reverse().join('.')}</div><div class="big">${nm(who)}</div>`;
   if(resting(t)!=null)h+=`<div class="pos">😴 Отдыхает: ${esc(name(resting(t)))}</div>`;
   if(!data.solo)h+='<div class="warn">Админ ещё не настроил график</div>';
   if(sw)h+=`<div class="warn">Дежурит вместо: ${esc(name(sw.from))}. ${esc(name(sw.from))} отдежурит ${sw.d2.split('-').reverse().slice(0,2).join('.')}</div>`;
@@ -273,24 +509,27 @@ function render(){
   } else if(me===who)h+='<button data-cant>Не смогу сегодня, нужна замена</button>';
   if(admin)h+=`<label class="mut">Изменить дежурного (только админ)<select id="override"><option value="">Автоматически</option>${IDS.map(i=>`<option value="${i}" ${data.duty?.[iso(t)]?.override===i?'selected':''}>${esc(name(i))}</option>`).join('')}</select></label>`;
   $('#today').innerHTML=h+'</div>';
-  $('#absent').innerHTML=IDS.map(i=>`<div class="row"><div>${esc(name(i))}</div><div style="display:flex;gap:6px">${[[t,'Сегодня'],[t+1,'Завтра']].map(([x,l])=>`<button class="s ${isAbsent(x,i)?'warn':''}" data-abs="${x}:${i}" ${(admin||(i===me&&!(x===t&&hour()>=15)))?'':'disabled'}>${l}: ${isAbsent(x,i)?'нет':'есть'}</button>`).join('')}</div></div>`).join('');
+  const away=IDS.filter(i=>isAbsent(t,i)), late=hour()>=15;
+  $('#absent').innerHTML=`<div class="mut">Дома будут: <b class="pos">${N-away.length} из ${N}</b>${away.length?` · не будет: <b class="warn">${esc(away.map(name).join(', '))}</b>`:''}</div>`
+    +(!late||admin?`<button class="${isAbsent(t,me)?'':'p'}" data-abs="${t}:${me}" style="margin:8px 0 2px">${isAbsent(t,me)?'✅ Я всё-таки буду':'🚪 Меня сегодня не будет'}</button>`:'<div class="mut">После 15:00 изменить может только админ.</div>')
+    +IDS.map(i=>`<div class="row"><div>${nm(i)}</div>${admin&&i!==me?`<button class="s ${isAbsent(t,i)?'warn':''}" data-abs="${t}:${i}">${isAbsent(t,i)?'🚪 не будет':'🏠 будет'}</button>`:`<span class="${isAbsent(t,i)?'warn':'pos'}">${isAbsent(t,i)?'🚪 не будет':'🏠 будет'}</span>`}</div>`).join('');
   let soloLine='';
-  if(data.solo){const ds=[];for(let d=Math.max(t,data.solo.day);ds.length<3;d++)if(isSolo(d))ds.push(nice(d));soloLine=`<div class="row"><div>${esc(name(data.solo.who))}: раз в 8 дней<div class="mut">${ds.join(' · ')}</div></div></div>`}
-  $('#next').innerHTML=soloLine+Array.from({length:16},(_,k)=>t+k+1).map(d=>`<div class="row"><div class="mut">${nice(d)}<br>${WD[wd(d)]}</div><div style="text-align:right"><b>${esc(name(dutyWho(d)))}</b>${resting(d)!=null?`<div class="pos">😴 отдыхает ${esc(name(resting(d)))}</div>`:''}</div></div>`).join('');
+  if(data.solo){const ds=[];for(let d=Math.max(t,data.solo.day);ds.length<3;d++)if(isSolo(d))ds.push(nice(d));soloLine=`<div class="row"><div>${nm(data.solo.who)}: раз в 8 дней<div class="mut">${ds.join(' · ')}</div></div></div>`}
+  $('#next').innerHTML=soloLine+Array.from({length:16},(_,k)=>t+k+1).map(d=>`<div class="row"><div class="mut">${nice(d)}<br>${WD[wd(d)]}</div><div style="text-align:right"><b>${nm(dutyWho(d))}</b>${resting(d)!=null?`<div class="pos">😴 отдыхает ${esc(name(resting(d)))}</div>`:''}</div></div>`).join('');
 
   fill('#dCook',IDS.map(i=>[i,name(i)]),admin&&cookPicked?$('#dCook').value:me);$('#dCook').disabled=!admin;
   IDS.forEach(i=>$('#dn'+i).textContent=name(i));
   const all=dinners(), open=all.filter(d=>ids(d).some(i=>unpaid(d,i)));
-  const show=[...new Set([...open,...all.slice(0,10)])].sort((a,b)=>b.at-a.at);
-  $('#dinList').innerHTML=show.map(dinCard).join('')||'<div class="card">'+empty+'</div>';
-  renderDebts();
+  $('#dinList').innerHTML=open.map(dinCard).join('')||'<div class="card">'+empty+'</div>';
+  renderDebts();renderMine();renderRating();showSpin();renderTg();
 
   const m=month(now()), every=list('dinners'), old=list('expenses');
   fill('#month',[...new Set([m,...every.map(d=>month(d.at)),...old.map(e=>month(e.at))])].sort().reverse().map(x=>[x,x]));
-  const sel=$('#month').value;
+  const sel=$('#month').value;renderStats(sel);
   $('#archList').innerHTML=every.filter(d=>month(d.at)===sel).map(d=>line(`<b>${d.deleted?'<s>':''}${stamp(d.at)} · ${money(d.sum)}${d.deleted?'</s>':''}</b>
     <div class="mut">${esc(name(d.cook))}: ${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}</div>
-    ${ids(d).filter(i=>i!==d.cook).map(i=>`<div class="mut">${esc(name(i))} · ${money(partOf(d,i))} · ${statusText(d,i)}</div>`).join('')}
+    ${ids(d).filter(i=>i!==d.cook).map(i=>`<div class="mut">${esc(name(i))} · ${money(partOf(d,i))} · ${statusText(d,i)}${d.pay?.['m'+i]?.r?` <button class="s" data-img="${esc(d.id)}_m${i}">🧾</button>`:''}${admin&&!d.deleted&&d.p['m'+i]==='y'?` <button class="s" data-st="${esc(d.id)}:${i}:u">Отклонить</button>`:''}</div>`).join('')}
+    ${d.img?btns(`<button class="s" data-img="${esc(d.id)}">🧾 Чек из магазина</button>`):''}
     ${admin?btns((d.deleted?`<button class="s" data-restore="${esc(d.id)}">Восстановить</button>`:'')+`<button class="s" data-wipe="${esc(d.id)}">Удалить навсегда</button>`):''}`)).join('')
     +old.filter(e=>month(e.at)===sel).map(e=>`<div class="row"><div>${esc(e.title)}<div class="mut">Старая запись · ${stamp(e.at)}</div></div><b>${money(e.sum)}</b>${admin?`<button class="s" data-owipe="${esc(e.id)}">Удалить</button>`:''}</div>`).join('')||empty;
   const start=data.start??t;
@@ -353,6 +592,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b)return; const s=b.dataset, t=dayNum(), admin=isAdmin();
   if(s.go){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('hide',x.dataset.tab!==s.go));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}
+  if(s.ny!==undefined){ls.set('kv-ny',nyOn()?'0':'1');renderNY()}
+  if(s.tg)tgAction(s.tg);
   if(s.claim!==undefined){const i=+s.claim;
     if(claimOf()!==undefined||!confirm(`Вы — ${name(i)}? Потом изменить сможет только админ.`))return;
     const boss=isAdmin();
@@ -385,18 +626,19 @@ document.addEventListener('click',async e=>{
 });
 
 const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.6))};im.onerror=()=>no(Error('Не удалось открыть фото'));im.src=u});
-$('#dItems').addEventListener('input',()=>{const r=parseItems($('#dItems').value);$('#dSum').innerHTML=`<b>Итого: ${money(r.sum)}</b>${r.bad.length?`<div class="warn">Не понял цену: ${esc(r.bad.join(', '))}</div>`:''}`});
+['#dItems','#dAmt'].forEach(q=>$(q).addEventListener('input',()=>{const r=formItems();$('#dSum').innerHTML=`<b>Итого: ${money(r.sum)}</b>${r.bad.length?`<div class="warn">Не понял цену: ${esc(r.bad.join(', '))}</div>`:''}`}));
 $('#dinForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const r=parseItems($('#dItems').value), who=[...document.querySelectorAll('#dWho input:checked')].map(x=>+x.value), cook=isAdmin()?+$('#dCook').value:me;
-  if(!r.items.length||r.bad.length)return alert('В каждой строке напишите название и цену. Например: Хлеб 8');
+  const r=formItems(), who=[...document.querySelectorAll('#dWho input:checked')].map(x=>+x.value), cook=isAdmin()?+$('#dCook').value:me;
+  if(!r.items.length||r.bad.length)return alert('Напишите сумму. Например: 50');
   if(!who.length)return alert('Отметьте, кто платит');
   const btn=$('#dBtn');btn.disabled=true;
   try{
     const id=store.key(), file=$('#dPhoto').files[0];
     if(file)await store.putImg(id,await shrink(file));
     const p={};who.forEach(i=>p['m'+i]=i===cook?'y':'u');
-    write('dinners/'+id,{day:dayNum(),at:now(),cook,sum:r.sum,items:r.items,p,img:!!file},`Новый расход: ${money(r.sum)}`);
+    const rec={day:dayNum(),at:now(),cook,sum:r.sum,items:r.items,p,img:!!file};
+    write('dinners/'+id,rec,`Новый расход: ${money(r.sum)}`);announce({id,...rec});
     $('#dinForm').reset();cookPicked=false;$('#dSum').innerHTML='<b>Итого: 0.00 TJS</b>';render();
   }catch(err){alert('Не сохранилось: '+err.message)}
   btn.disabled=false;
@@ -451,5 +693,7 @@ if(saved){
   try{const j=dec(saved);ls.set('kv-join',saved);if(!location.hash)history.replaceState(null,'','#j='+saved);
     online(j).catch(fail)}catch(e){fail(Error('Неверная ссылка'))}
 }else $('#setup').classList.remove('hide');
-setInterval(()=>{if(store&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render()},20000);
+setInterval(()=>{if(store&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))render();remind()},20000);
+setTimeout(remind,6000);
+renderNY();
 </script></body></html>
