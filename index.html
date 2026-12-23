@@ -31,25 +31,20 @@ ol{padding-left:20px}li{margin:6px 0}
 header .hb{display:flex;align-items:center;gap:8px}
 a.btn{display:block;text-align:center;text-decoration:none;color:var(--tx);font-weight:600;background:#10141b;border:1px solid var(--line);border-radius:10px;padding:11px}
 details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{border:0}summary{cursor:pointer;font-weight:600}details p,details li{font-size:14px;color:var(--mut)}details p{margin-top:6px}
-.nm{display:inline-flex;align-items:center;gap:6px}.nm i{font-style:normal;display:inline-block;animation:bob 2.4s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-3px) rotate(8deg)}}
-body.ny .nm{position:relative}body.ny .nm i::after{content:'';position:absolute}
-body.ny .big .nm b{background:linear-gradient(90deg,#fff,#7dd3fc,#4ade80,#fbbf24,#f87171,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
-@keyframes shine{to{background-position:-300% 0}}
-.nm b{font-weight:inherit}
-.hat{font-size:.7em;margin-left:-4px;animation:bob 1.8s ease-in-out infinite;display:none}body.ny .hat{display:inline-block}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden;display:none}body.ny #fx{display:block}
 #fx s{position:absolute;top:-20px;text-decoration:none;color:#fff;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(30px,105vh) rotate(360deg)}}
 #garland{display:none;justify-content:space-between;margin:-8px 0 10px}body.ny #garland{display:flex}
 #garland i{width:8px;height:12px;border-radius:50%;animation:blink 1.2s ease-in-out infinite alternate;box-shadow:0 0 8px currentColor;background:currentColor}
 @keyframes blink{to{opacity:.25}}
-#nyCard{display:none;text-align:center}body.ny #nyCard{display:block;border-color:#2f6f55;background:linear-gradient(135deg,#16261f,#1b1c2b)}
+#nyCard{display:none;text-align:center;font-size:14px;padding:9px}body.ny #nyCard{display:block;border-color:#2f6f55;background:linear-gradient(135deg,#16261f,#1b1c2b)}
 .wheelBox{position:relative;width:min(320px,100%);margin:0 auto}#wheel{width:100%;display:block;transition:transform 4.5s cubic-bezier(.15,.8,.1,1)}
 .ptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border:12px solid transparent;border-top:22px solid #fff;z-index:1}
 .bar{height:6px;border-radius:4px;background:var(--acc);margin-top:5px}
 nav button{font-size:10px}
-@media(prefers-reduced-motion:reduce){.nm i,.hat,#fx,#garland i,body.ny .big .nm b{animation:none!important}#fx{display:none!important}}
+#today .big{color:#fff;animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{text-shadow:0 0 4px #4ade80}to{text-shadow:0 0 10px #4ade80,0 0 24px #4ade80,0 0 36px #22d3ee}}
+@media(prefers-reduced-motion:reduce){#fx,#garland i,#today .big{animation:none!important}#fx{display:none!important}}
 h1{white-space:nowrap}#status{font-size:12px;text-align:right}
 </style></head><body>
 
@@ -80,7 +75,7 @@ h1{white-space:nowrap}#status{font-size:12px;text-align:right}
 <div id="fx"></div>
 <main id="app" class="hide">
 <header><h1>🏠 Квартира</h1><div class="hb"><div class="mut" id="status"></div><button class="s" data-ny id="nyTop">🎄</button></div></header>
-<div id="garland"></div><div class="card" id="nyCard"></div>
+<div id="garland"></div>
 <div class="card" id="meName"></div>
 
 <section data-tab="duty">
@@ -111,15 +106,16 @@ h1{white-space:nowrap}#status{font-size:12px;text-align:right}
 </section>
 
 <section data-tab="arch" class="hide">
-<h2>Расходы по месяцам</h2><select id="month"></select><div class="card" id="stats" style="margin-top:8px"></div><div class="card" id="archList" style="margin-top:8px"></div>
+<h2>Расходы по месяцам</h2><select id="month"></select><div class="card" id="archList" style="margin-top:8px"></div>
 <h2>Дежурства за 30 дней</h2><div class="card" id="dutyHist"></div>
 <h2>Журнал изменений</h2><div class="card" id="log"></div>
 </section>
 
 <section data-tab="fun" class="hide">
-<h2>🎡 Рулетка</h2><div class="card f"><input id="topic" maxlength="40" placeholder="За что крутим? (хлеб, мусор, посуда…)">
-<div class="wheelBox"><div class="ptr"></div><canvas id="wheel" width="640" height="640"></canvas></div>
+<div class="card" id="nyCard"></div>
+<h2>🎡 Рулетка</h2><div class="card f"><div class="wheelBox"><div class="ptr"></div><canvas id="wheel" width="640" height="640"></canvas></div>
 <div id="spinRes" style="text-align:center;min-height:48px"></div><button class="p" id="spin">Крутить</button></div>
+<div class="card" id="payers" style="padding:6px 14px"></div>
 <h2>🏆 Рейтинг месяца</h2><div class="card" id="rating"></div>
 <div class="mut">Дежурство +10, замена +15, покупка +5, быстрая оплата (в тот же или на следующий день) +3.</div>
 </section>
@@ -136,10 +132,10 @@ h1{white-space:nowrap}#status{font-size:12px;text-align:right}
 <h2>📖 Что умеет сайт</h2><div class="card">
 <details><summary>🧹 Дежурство</summary><p>График меняется сам каждый день. Отдыхающий виден отдельно. Не можете — нажмите «нужна замена», другой жилец возьмёт ваш день, а вы отдежурите в его день. Отсутствие отмечается до 15:00.</p></details>
 <details><summary>💵 Расходы</summary><p>Напишите только сумму (название по желанию), выберите кто платит — доли посчитаются сами. Оплата: копируете номер карты, переводите, загружаете чек. Когда все оплатили, расход уходит в архив.</p></details>
-<details><summary>⚖️ Долги и мои деньги</summary><p>Кто кому и сколько должен. Блок «Мои деньги» на вашем телефоне показывает только ваши траты и платежи.</p></details>
+<details><summary>⚖️ Долги и мои деньги</summary><p>Кто кому и сколько должен. Блок «Мои деньги» на вашем телефоне показывает ваши расходы, ваш долг и кто должен вам.</p></details>
 <details><summary>🔔 Уведомления</summary><p>Бот пишет лично вам: сразу после нового расхода с вашей долей и общим долгом, и на следующий день, если не оплатили. Работает, даже когда сайт закрыт.</p></details>
-<details><summary>🎡 Рулетка и рейтинг</summary><p>Напишите, за что крутить, и нажмите «Крутить» — результат увидят все. За дежурства, замены, покупки и быстрые оплаты дают очки и медали.</p></details>
-<details><summary>🗂 Архив и статистика</summary><p>Все расходы по месяцам: общая сумма и сколько потратил каждый.</p></details>
+<details><summary>🎡 Рулетка и рейтинг</summary><p>Нажмите «Крутить» — выпавшее имя увидят все. За дежурства, замены, покупки и быстрые оплаты дают очки и медали.</p></details>
+<details><summary>🗂 Архив и статистика</summary><p>Все расходы по месяцам.</p></details>
 <details><summary>📱 Как открыть как приложение</summary><p>iPhone: Safari → «Поделиться» → «На экран Домой». Android: меню Chrome → «Добавить на главный экран». Кнопка 🎄 вверху включает и выключает новогоднее оформление.</p></details>
 </div>
 <h2>Админ</h2><div class="card f"><div class="mut" id="adminInfo"></div><input id="pin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN (4–12 цифр)"><button class="p" id="pinBtn"></button></div>
@@ -222,8 +218,7 @@ const name=i=>i==null?'не назначен':data.members?.[i]||`Жилец ${+
 const money=d=>(d/100).toFixed(2)+' TJS';
 const mod=n=>((n%N)+N)%N;
 const empty='<div class="mut">Пока пусто</div>';
-const AV=['🦊','🐼','🦁','🐯','🐨','🐸','🐧','🦉'];
-const nm=i=>i==null?'не назначен':`<span class="nm"><i style="animation-delay:-${i*.3}s">${AV[i]}</i><b>${esc(name(i))}</b><span class="hat">🎅</span></span>`;
+const nm=i=>i==null?'не назначен':esc(name(i));
 const list=k=>Object.entries(data[k]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>b.at-a.at);
 const isAdmin=()=>!!data.admin&&ls.get('kv-admin')===data.admin;
 const claimOf=()=>IDS.find(i=>data.claims?.['m'+i]===uid);
@@ -357,20 +352,18 @@ function renderDebts(){
 
 const total=(a,f)=>a.reduce((x,d)=>x+f(d),0);
 function renderMine(){
-  const m=month(now()), all=dinners(), cur=all.filter(d=>month(d.at)===m);
-  const bought=total(cur.filter(d=>d.cook===me),d=>d.sum), share=total(cur.filter(d=>ids(d).includes(me)),d=>partOf(d,me));
-  const sent=all.filter(d=>d.cook!==me&&d.p['m'+me]==='y'&&month(d.pay?.['m'+me]?.t||d.at)===m);
-  const owedToMe=total(all.filter(d=>d.cook===me),d=>total(ids(d).filter(i=>unpaid(d,i)),i=>partOf(d,i)));
-  const iOwe=total(all.filter(d=>ids(d).includes(me)&&unpaid(d,me)),d=>partOf(d,me));
-  const row=(l,v,c='')=>`<div class="row"><div>${l}</div><b class="${c}">${money(v)}</b></div>`;
-  $('#mine').innerHTML=row('Я купил в этом месяце',bought)+row('Моя доля в расходах',share)+row('Я перевёл другим',total(sent,d=>partOf(d,me)))+row('Я должен сейчас',iOwe,iOwe?'neg':'pos')+row('Мне должны сейчас',owedToMe,'pos')
-    +(sent.length?`<details><summary class="mut">Мои платежи (${sent.length})</summary>${sent.map(d=>`<div class="row"><div class="mut">${stamp(d.pay?.['m'+me]?.t||d.at)} → ${esc(name(d.cook))}</div><div>${money(partOf(d,me))}</div></div>`).join('')}</details>`:'');
-}
-function renderStats(sel){
-  const ms=dinners().filter(d=>month(d.at)===sel), sum=total(ms,d=>d.sum);
-  const by=IDS.map(i=>({i,v:total(ms.filter(d=>d.cook===i),d=>d.sum)})).sort((a,b)=>b.v-a.v), max=by[0].v||1;
-  $('#stats').innerHTML=`<div class="mut">Всего за месяц · покупок: ${ms.length}</div><div class="big">${money(sum)}</div><div class="mut">Кто сколько потратил:</div>`
-    +by.map(({i,v})=>`<div class="row"><div style="flex:1">${nm(i)}<div class="bar" style="width:${Math.round(v/max*100)}%;${v?'':'display:none'}"></div></div><b>${money(v)}</b></div>`).join('');
+  const m=month(now()), all=dinners(), my=all.filter(d=>d.cook===me&&month(d.at)===m);
+  const owe={}, owed={};
+  all.forEach(d=>ids(d).forEach(i=>{ if(!unpaid(d,i))return;
+    if(i===me)owe[d.cook]=(owe[d.cook]||0)+partOf(d,i);
+    if(d.cook===me)owed[i]=(owed[i]||0)+partOf(d,i); }));
+  const sum=o=>Object.values(o).reduce((a,v)=>a+v,0);
+  const head=(l,v,c='')=>`<div class="row"><b>${l}</b><b class="${c}">${money(v)}</b></div>`;
+  const people=(o,f)=>Object.entries(o).map(([i,v])=>`<div class="row"><div class="mut">${f(esc(name(+i)))}</div><div>${money(v)}</div></div>`).join('');
+  $('#mine').innerHTML=head('Мои расходы за месяц',total(my,d=>d.sum))
+    +my.map(d=>`<div class="row"><div class="mut">${stamp(d.at)}<br>${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}</div><div>${money(d.sum)}</div></div>`).join('')
+    +head('Мой долг',sum(owe),sum(owe)?'neg':'pos')+people(owe,n=>'Я должен: '+n)
+    +head('Мне должны',sum(owed),'pos')+people(owed,n=>'Должен мне: '+n);
 }
 function renderRating(){
   const t=dayNum(), m=month(now()), pts=IDS.map(i=>({i,p:0,duty:0,sub:0,buy:0,fast:0}));
@@ -385,6 +378,16 @@ function renderRating(){
   let place=0,prev=null;
   $('#rating').innerHTML=pts.sort((a,b)=>b.p-a.p).map((x,k)=>{if(x.p!==prev){place=k;prev=x.p}
     return `<div class="row"><div>${x.p&&place<3?['🥇','🥈','🥉'][place]:place+1+'.'} ${nm(x.i)}<div class="mut">${badges.filter(b=>b[0]===x.i).map(b=>b[1]).join(' · ')}</div></div><b>${x.p}</b></div>`}).join('');
+}
+
+function renderPayers(){
+  const m=month(now()), a={};
+  dinners().forEach(d=>ids(d).forEach(i=>{const at=d.pay?.['m'+i]?.t;
+    if(i!==d.cook&&d.p['m'+i]==='y'&&at&&month(at)===m)(a[i]??=[]).push(Math.max(0,Math.floor((at+TZ)/DAY)-d.day))}));
+  const l=Object.entries(a).map(([i,v])=>({i:+i,d:v.reduce((x,y)=>x+y,0)/v.length})).sort((x,y)=>x.d-y.d);
+  const row=(t,x)=>`<div class="row"><div>${t}: <b>${x?nm(x.i):'—'}</b></div><div class="mut">${x?(x.d<.05?'в тот же день':'≈ '+x.d.toFixed(1)+' дн'):''}</div></div>`;
+  const slow=l.length>1&&l.at(-1).d>l[0].d?l.at(-1):null;
+  $('#payers').innerHTML=row('⚡ Быстрее платит',l[0])+row('🐢 Медленнее платит',slow);
 }
 
 /* рулетка */
@@ -402,7 +405,7 @@ function drawWheel(){
 function showSpin(){
   drawWheel();
   const s=data.spin; if(!s)return;
-  const res=()=>{spinning=false;$('#spin').disabled=false;$('#spinRes').innerHTML=`<div class="mut">${esc(s.topic||'Выпал')}:</div><div class="big">${nm(s.win)}</div>`};
+  const res=()=>{spinning=false;$('#spin').disabled=false;$('#spinRes').innerHTML=`<div class="mut">Выпал:</div><div class="big">${nm(s.win)}</div>`};
   if(s.at===seenSpin){if(!spinning)res();return}
   const live=Math.abs(now()-s.at)<15000; seenSpin=s.at; clearTimeout(spinTimer);
   const target=(360-(s.win*45+22.5))%360;
@@ -411,8 +414,8 @@ function showSpin(){
   if(live){spinning=true;$('#spin').disabled=true;$('#spinRes').innerHTML='<div class="mut">Крутится…</div>';spinTimer=setTimeout(res,4600)}else res();
 }
 $('#spin').onclick=()=>{
-  const win=crypto.getRandomValues(new Uint32Array(1))[0]%8, topic=$('#topic').value.trim();
-  write('spin',{at:now(),win,topic},`Рулетка${topic?' («'+topic+'»)':''}: ${name(win)}`);
+  const win=crypto.getRandomValues(new Uint32Array(1))[0]%8;
+  write('spin',{at:now(),win},`Рулетка: ${name(win)}`);
 };
 
 /* новый год */
@@ -421,9 +424,9 @@ function renderNY(){
   document.body.classList.toggle('ny',nyOn());
   $('#nyTop').textContent=nyOn()?'🎄':'❄️'; $('#nyBtn').textContent=nyOn()?'Выключить новогоднее оформление':'Включить новогоднее оформление 🎄';
   const d=new Date(now()+TZ), y=d.getUTCFullYear();
-  if(d.getUTCMonth()===0&&d.getUTCDate()<=14){$('#nyCard').innerHTML=`<div class="big">С Новым ${y} годом! 🎉</div>`;return}
+  if(d.getUTCMonth()===0&&d.getUTCDate()<=14){$('#nyCard').innerHTML=`<b>С Новым ${y} годом! 🎉</b>`;return}
   const left=Date.UTC(y+1,0,1)-d.getTime(), days=Math.floor(left/DAY), hrs=Math.floor(left%DAY/3600e3), mins=Math.floor(left%3600e3/6e4);
-  $('#nyCard').innerHTML=`<div class="mut">🎄 До ${y+1} года осталось</div><div class="big">${days} дн ${hrs} ч ${mins} мин</div>`;
+  $('#nyCard').innerHTML=`🎄 До ${y+1} года: <b>${days} дн ${hrs} ч ${mins} мин</b>`;
 }
 $('#garland').innerHTML=Array.from({length:18},(_,i)=>`<i style="color:${['#f87171','#fbbf24','#4ade80','#60a5fa'][i%4]};animation-delay:-${i*.27}s"></i>`).join('');
 $('#fx').innerHTML=Array.from({length:28},(_,i)=>`<s style="left:${i*3.6}%;font-size:${8+i*7%11}px;opacity:${.35+i%5*.12};animation-duration:${7+i*13%9}s;animation-delay:-${i*17%13}s">${i%4?'•':'❄'}</s>`).join('');
@@ -521,11 +524,11 @@ function render(){
   IDS.forEach(i=>$('#dn'+i).textContent=name(i));
   const all=dinners(), open=all.filter(d=>ids(d).some(i=>unpaid(d,i)));
   $('#dinList').innerHTML=open.map(dinCard).join('')||'<div class="card">'+empty+'</div>';
-  renderDebts();renderMine();renderRating();showSpin();renderTg();
+  renderDebts();renderMine();renderPayers();renderRating();showSpin();renderTg();
 
   const m=month(now()), every=list('dinners'), old=list('expenses');
   fill('#month',[...new Set([m,...every.map(d=>month(d.at)),...old.map(e=>month(e.at))])].sort().reverse().map(x=>[x,x]));
-  const sel=$('#month').value;renderStats(sel);
+  const sel=$('#month').value;
   $('#archList').innerHTML=every.filter(d=>month(d.at)===sel).map(d=>line(`<b>${d.deleted?'<s>':''}${stamp(d.at)} · ${money(d.sum)}${d.deleted?'</s>':''}</b>
     <div class="mut">${esc(name(d.cook))}: ${esc(Object.values(d.items||{}).map(x=>x.n).join(', '))}</div>
     ${ids(d).filter(i=>i!==d.cook).map(i=>`<div class="mut">${esc(name(i))} · ${money(partOf(d,i))} · ${statusText(d,i)}${d.pay?.['m'+i]?.r?` <button class="s" data-img="${esc(d.id)}_m${i}">🧾</button>`:''}${admin&&!d.deleted&&d.p['m'+i]==='y'?` <button class="s" data-st="${esc(d.id)}:${i}:u">Отклонить</button>`:''}</div>`).join('')}
